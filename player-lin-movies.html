@@ -109,6 +109,15 @@ const videoUrl=new URLSearchParams(location.search).get("src");
 if(videoUrl){video.src=videoUrl;video.load();}
 else{message.textContent="No se recibió ningún enlace de video.";}
 player.classList.add("active");updateIcons();
+  const video = document.getElementById("video");
+
+video.addEventListener("canplay", () => {
+  document.getElementById("loading").style.display = "none";
+});
+
+video.addEventListener("playing", () => {
+  document.getElementById("loading").style.display = "none";
+});
 </script>
 </body>
 </html>
