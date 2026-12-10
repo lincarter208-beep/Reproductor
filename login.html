@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#080a10">
+<title>L!N MOVIES - Acceso</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: #080a10;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.container {
+  width: 100%;
+  max-width: 390px;
+}
+
+.logo {
+  text-align: center;
+  font-size: 35px;
+  font-weight: 900;
+  letter-spacing: -2px;
+  margin-bottom: 8px;
+}
+
+.logo span {
+  color: #ed2638;
+}
+
+.subtitle {
+  text-align: center;
+  color: #8993a3;
+  font-size: 13px;
+  margin-bottom: 30px;
+}
+
+.panel {
+  background: #111722;
+  border: 1px solid #222d3d;
+  border-radius: 17px;
+  padding: 25px 21px;
+  box-shadow: 0 15px 45px #0008;
+}
+
+h2 {
+  font-size: 23px;
+  margin-bottom: 8px;
+}
+
+.description {
+  color: #8993a3;
+  font-size: 13px;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+.field {
+  margin-bottom: 17px;
+}
+
+label {
+  display: block;
+  color: #c5ccd7;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid #303b4c;
+  background: #080e17;
+  color: white;
+  outline: none;
+  font-size: 14px;
+}
+
+input:focus {
+  border-color: #ed2638;
+}
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #aab3c1;
+  font-size: 12px;
+  margin: 5px 0 20px;
+}
+
+.remember input {
+  width: 16px;
+  height: 16px;
+  accent-color: #ed2638;
+}
+
+.main-btn {
+  width: 100%;
+  height: 48px;
+  background: #ed2638;
+  border: none;
+  border-radius: 9px;
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.main-btn:disabled {
+  opacity: .6;
+}
+
+.switch {
+  text-align: center;
+  color: #929dad;
+  font-size: 13px;
+  margin-top: 22px;
+}
+
+.switch button {
+  color: #ed2638;
+  background: none;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.message {
+  display: none;
+  margin-top: 15px;
+  padding: 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.message.error {
+  display: block;
+  color: #ff9ca5;
+  background: #3b1720;
+}
+
+.message.success {
+  display: block;
+  color: #91e7b0;
+  background: #123323;
+}
+
+.footer {
+  text-align: center;
+  color: #596474;
+  font-size: 11px;
+  margin-top: 24px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="logo">L!N <span>MOVIES</span></div>
+  <div class="subtitle">TU ENTRETENIMIENTO COMIENZA AQUÍ</div>
+
+  <div class="panel">
+
+    <h2 id="formTitle">Bienvenido</h2>
+
+    <p class="description" id="formDescription">
+      Inicia sesión para ingresar a L!N MOVIES.
+    </p>
+
+    <form id="authForm">
+
+      <div class="field">
+        <label for="username">USUARIO</label>
+        <input
+          id="username"
+          type="text"
+          placeholder="Ingresa tu usuario"
+          autocomplete="username"
+          minlength="3"
+          maxlength="24"
+          required
+        >
+      </div>
+
+      <div class="field">
+        <label for="password">CONTRASEÑA</label>
+        <input
+          id="password"
+          type="password"
+          placeholder="Ingresa tu contraseña"
+          autocomplete="current-password"
+          minlength="8"
+          required
+        >
+      </div>
+
+      <label class="remember">
+        <input type="checkbox" id="remember" checked>
+        Recordar usuario en este dispositivo
+      </label>
+
+      <button class="main-btn" id="submitBtn" type="submit">
+        INICIAR SESIÓN
+      </button>
+
+      <div id="message" class="message"></div>
+
+    </form>
+
+    <div class="switch">
+      <span id="switchText">¿No tienes una cuenta?</span>
+      <button type="button" id="switchBtn">REGISTRARSE</button>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    L!N MOVIES © 2026
+  </div>
+
+</div>
+
+<script>
+/* =================================
+   CONFIGURACIÓN
+================================= */
+
+// Tu Worker actual
+const API_URL = "https://lin-admin-api.lincarter208.workers.dev";
+
+// Aquí colocaremos el enlace público de AppCreator24
+const APP_URL = "COLOCA_AQUI_EL_ENLACE_DE_APPCREATOR24";
+
+
+/* =================================
+   ELEMENTOS
+================================= */
+
+const form = document.getElementById("authForm");
+const usernameInput = document.getElementById("username");
+const passwordInput = document.getElementById("password");
+const rememberInput = document.getElementById("remember");
+const submitBtn = document.getElementById("submitBtn");
+const message = document.getElementById("message");
+
+const formTitle = document.getElementById("formTitle");
+const formDescription = document.getElementById("formDescription");
+const switchText = document.getElementById("switchText");
+const switchBtn = document.getElementById("switchBtn");
+
+let registerMode = false;
+
+
+/* =================================
+   MENSAJES
+================================= */
+
+function showMessage(text, type = "error") {
+  message.textContent = text;
+  message.className = "message " + type;
+}
+
+function hideMessage() {
+  message.textContent = "";
+  message.className = "message";
+}
+
+
+/* =================================
+   CAMBIAR ENTRE LOGIN Y REGISTRO
+================================= */
+
+switchBtn.addEventListener("click", () => {
+
+  registerMode = !registerMode;
+
+  hideMessage();
+  passwordInput.value = "";
+
+  if (registerMode) {
+
+    formTitle.textContent = "Crear cuenta";
+
+    formDescription.textContent =
+      "Regístrate para comenzar a disfrutar de L!N MOVIES.";
+
+    submitBtn.textContent = "CREAR CUENTA";
+
+    switchText.textContent = "¿Ya tienes una cuenta?";
+
+    switchBtn.textContent = "INICIAR SESIÓN";
+
+    passwordInput.autocomplete = "new-password";
+
+  } else {
+
+    formTitle.textContent = "Bienvenido";
+
+    formDescription.textContent =
+      "Inicia sesión para ingresar a L!N MOVIES.";
+
+    submitBtn.textContent = "INICIAR SESIÓN";
+
+    switchText.textContent = "¿No tienes una cuenta?";
+
+    switchBtn.textContent = "REGISTRARSE";
+
+    passwordInput.autocomplete = "current-password";
+  }
+
+});
+
+
+/* =================================
+   RECORDAR USUARIO
+================================= */
+
+const savedUsername = localStorage.getItem("lin_remember_username");
+
+if (savedUsername) {
+  usernameInput.value = savedUsername;
+  rememberInput.checked = true;
+}
+
+
+/* =================================
+   COMPROBAR SESIÓN EXISTENTE
+================================= */
+
+async function checkExistingSession() {
+
+  const token = localStorage.getItem("lin_session_token");
+
+  if (!token) return;
+
+  try {
+
+    const response = await fetch(API_URL + "/api/auth/me", {
+      headers: {
+        "Authorization": "Bearer " + token
+      }
+    });
+
+    const data = await response.json();
+
+    if (response.ok && data.ok) {
+      goToApp();
+    } else {
+      localStorage.removeItem("lin_session_token");
+    }
+
+  } catch (error) {
+    console.log("No se pudo comprobar la sesión.");
+  }
+
+}
+
+function goToApp() {
+
+  if (!APP_URL.startsWith("http")) {
+    showMessage("Falta configurar el enlace de AppCreator24.");
+    return;
+  }
+
+  window.location.replace(APP_URL);
+}
+
+checkExistingSession();
+
+
+/* =================================
+   REGISTRO E INICIO DE SESIÓN
+================================= */
+
+form.addEventListener("submit", async (event) => {
+
+  event.preventDefault();
+
+  hideMessage();
+
+  const username = usernameInput.value.trim();
+  const password = passwordInput.value;
+
+  if (username.length < 3) {
+    showMessage("El usuario debe tener al menos 3 caracteres.");
+    return;
+  }
+
+  if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+    showMessage("Usa solamente letras, números y guion bajo en el usuario.");
+    return;
+  }
+
+  if (password.length < 8) {
+    showMessage("La contraseña debe tener al menos 8 caracteres.");
+    return;
+  }
+
+  submitBtn.disabled = true;
+
+  submitBtn.textContent = registerMode
+    ? "CREANDO CUENTA..."
+    : "VERIFICANDO...";
+
+  try {
+
+    const endpoint = registerMode
+      ? "/api/auth/register"
+      : "/api/auth/login";
+
+    const response = await fetch(API_URL + endpoint, {
+
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+        username: username,
+        password: password
+      })
+
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+      throw new Error(data.error || "No se pudo completar la operación.");
+    }
+
+    if (registerMode) {
+
+      registerMode = false;
+
+      formTitle.textContent = "Cuenta creada";
+
+      formDescription.textContent =
+        "Tu cuenta fue creada. Ahora puedes iniciar sesión.";
+
+      submitBtn.textContent = "INICIAR SESIÓN";
+
+      switchText.textContent = "¿No tienes una cuenta?";
+
+      switchBtn.textContent = "REGISTRARSE";
+
+      passwordInput.value = "";
+
+      showMessage(
+        "Registro completado. Inicia sesión con tus datos.",
+        "success"
+      );
+
+      return;
+    }
+
+    if (!data.token) {
+      throw new Error("El servidor no devolvió una sesión válida.");
+    }
+
+    // Guardar la sesión
+    localStorage.setItem("lin_session_token", data.token);
+
+    // Recordar únicamente el nombre de usuario
+    if (rememberInput.checked) {
+      localStorage.setItem("lin_remember_username", username);
+    } else {
+      localStorage.removeItem("lin_remember_username");
+    }
+
+    showMessage("¡Acceso correcto! Entrando...", "success");
+
+    passwordInput.value = "";
+
+    setTimeout(goToApp, 700);
+
+  } catch (error) {
+
+    showMessage(error.message || "Error de conexión.");
+
+  } finally {
+
+    submitBtn.disabled = false;
+
+    submitBtn.textContent = registerMode
+      ? "CREAR CUENTA"
+      : "INICIAR SESIÓN";
+
+  }
+
+});
+
+</script>
+
+</body>
+</html>
