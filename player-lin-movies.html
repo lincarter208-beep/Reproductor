@@ -5,69 +5,183 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#080a10">
 <title>L!N MOVIES - Reproductor</title>
+
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;background:#080a10;font-family:Arial,sans-serif}
-body{display:flex;justify-content:center;align-items:center;min-height:100vh;min-height:100dvh}
-#player{position:relative;width:100%;max-width:1000px;aspect-ratio:16/9;background:#000;overflow:hidden;color:#fff}
-#video{width:100%;height:100%;display:block;object-fit:contain}
-.controls{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:15px;background:linear-gradient(transparent 55%,rgba(0,0,0,.8));opacity:0;transition:opacity .3s;pointer-events:none}
+html,body{
+  margin:0;width:100%;height:100%;
+  background:#080a10;font-family:Arial,sans-serif
+}
+body{
+  display:flex;justify-content:center;align-items:center;
+  min-height:100vh;min-height:100dvh
+}
+#player{
+  position:relative;width:100%;max-width:1000px;
+  aspect-ratio:16/9;background:#000;
+  overflow:hidden;color:#fff
+}
+#video{
+  width:100%;height:100%;display:block;object-fit:contain
+}
+.controls{
+  position:absolute;inset:0;display:flex;
+  flex-direction:column;justify-content:flex-end;
+  padding:15px;
+  background:linear-gradient(transparent 55%,rgba(0,0,0,.8));
+  opacity:0;transition:opacity .3s;pointer-events:none
+}
 #player.active .controls{opacity:1;pointer-events:auto}
-.center-controls{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:35px}
-button{border:0;background:transparent;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:5px}
+.center-controls{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  display:flex;align-items:center;gap:35px
+}
+button{
+  border:0;background:transparent;color:#fff;
+  cursor:pointer;display:flex;align-items:center;
+  justify-content:center;padding:5px
+}
 .center-controls button{width:42px;height:42px}
 .center-controls svg{width:27px;height:27px;fill:#fff}
 #playButton svg{width:38px;height:38px}
 .bottom-controls{width:100%}
-#progress{width:100%;height:4px;background:rgba(255,255,255,.35);cursor:pointer;margin-bottom:12px;border-radius:5px;position:relative}
-#bar{width:0%;height:100%;background:#ed2638;border-radius:5px;position:relative}
-#bar:after{content:"";position:absolute;right:-5px;top:-3px;width:10px;height:10px;border-radius:50%;background:#ed2638}
-.bottom-row{display:flex;justify-content:space-between;align-items:center}
-.bottom-left,.bottom-right{display:flex;align-items:center;gap:12px}
+#progress{
+  width:100%;height:4px;background:rgba(255,255,255,.35);
+  cursor:pointer;margin-bottom:12px;border-radius:5px;
+  position:relative
+}
+#bar{
+  width:0%;height:100%;background:#ed2638;
+  border-radius:5px;position:relative
+}
+#bar:after{
+  content:"";position:absolute;right:-5px;top:-3px;
+  width:10px;height:10px;border-radius:50%;
+  background:#ed2638
+}
+.bottom-row{
+  display:flex;justify-content:space-between;align-items:center
+}
+.bottom-left,.bottom-right{
+  display:flex;align-items:center;gap:10px
+}
 .bottom-row button svg{width:21px;height:21px;fill:#fff}
 #time{font-size:12px;color:#eee;white-space:nowrap}
-#player:fullscreen{width:100%;height:100%;max-width:none;aspect-ratio:auto}
-#player:fullscreen #video{width:100%;height:100%;object-fit:contain}
-#message{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#cbd5e1;font-size:14px;background:rgba(0,0,0,.35);pointer-events:none}
+
+/* BOTONES NUEVOS */
+.extra-button{
+  min-width:35px;height:32px;padding:5px 7px;
+  font-size:12px;font-weight:bold;color:#fff;
+  border-radius:5px
+}
+.extra-button:active{background:rgba(255,255,255,.2)}
+#speedButton{min-width:40px}
+#pipButton{font-size:19px;min-width:35px}
+
+/* PANTALLA COMPLETA EN LA ESQUINA */
+#fullscreenButton{
+  width:32px;height:32px;
+  padding:5px;
+  margin-left:2px
+}
+#fullscreenButton svg{width:22px;height:22px}
+
+#player:fullscreen{
+  width:100%;height:100%;max-width:none;aspect-ratio:auto
+}
+#player:fullscreen #video{
+  width:100%;height:100%;object-fit:contain
+}
+#message{
+  position:absolute;inset:0;display:flex;
+  align-items:center;justify-content:center;
+  padding:24px;text-align:center;color:#cbd5e1;
+  font-size:14px;background:rgba(0,0,0,.35);
+  pointer-events:none;z-index:5
+}
 #message[hidden]{display:none!important}
-@media(max-width:500px){.controls{padding:10px}.center-controls{gap:22px}.center-controls button{width:34px;height:34px}.center-controls svg{width:22px;height:22px}.bottom-left,.bottom-right{gap:8px}#time{font-size:11px}}
-@media(orientation:landscape) and (max-height:500px){#player{width:100vw;height:100dvh;max-width:none;aspect-ratio:auto}.controls{padding:9px 14px}.center-controls{gap:28px}}
+
+@media(max-width:500px){
+  .controls{padding:10px}
+  .center-controls{gap:22px}
+  .center-controls button{width:34px;height:34px}
+  .center-controls svg{width:22px;height:22px}
+  .bottom-left,.bottom-right{gap:6px}
+  #time{font-size:11px}
+  .extra-button{min-width:31px;height:30px;padding:4px}
+  #fullscreenButton{width:30px;height:30px}
+}
 </style>
 </head>
+
 <body>
 <div id="player">
+
   <video id="video" playsinline webkit-playsinline preload="auto"></video>
   <div id="message">Cargando video…</div>
 
   <div class="controls">
+
     <div class="center-controls">
       <button type="button" onclick="rewind()" aria-label="Retroceder 10 segundos">
-        <svg viewBox="0 0 24 24"><path d="M11 5v14L1 12l10-7zm11 0v14l-10-7 10-7z"/></svg>
+        <svg viewBox="0 0 24 24">
+          <path d="M11 5v14L1 12l10-7zm11 0v14l-10-7 10-7z"/>
+        </svg>
       </button>
+
       <button type="button" id="playButton" onclick="togglePlay()" aria-label="Reproducir o pausar">
-        <svg id="icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="icon" viewBox="0 0 24 24">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
       </button>
+
       <button type="button" onclick="forward()" aria-label="Avanzar 10 segundos">
-        <svg viewBox="0 0 24 24"><path d="M13 5v14l10-7-10-7zM2 5v14l10-7L2 5z"/></svg>
+        <svg viewBox="0 0 24 24">
+          <path d="M13 5v14l10-7-10-7zM2 5v14l10-7L2 5z"/>
+        </svg>
       </button>
     </div>
 
     <div class="bottom-controls">
       <div id="progress"><div id="bar"></div></div>
+
       <div class="bottom-row">
         <div class="bottom-left">
           <button type="button" onclick="togglePlay()" aria-label="Reproducir o pausar">
-            <svg id="smallIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="smallIcon" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
           </button>
           <span id="time">0:00 / 0:00</span>
         </div>
+
         <div class="bottom-right">
-          <button type="button" onclick="toggleLandscape()" aria-label="Activar modo horizontal" title="Modo horizontal">
-            <svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9zm2.5-.5a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-13z"/></svg>
+
+          <!-- VELOCIDAD -->
+          <button type="button" id="speedButton"
+            class="extra-button" onclick="changeSpeed()"
+            aria-label="Cambiar velocidad" title="Velocidad">
+            1x
           </button>
-          <button type="button" onclick="fullscreen()" aria-label="Pantalla completa" title="Pantalla completa">
-            <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 0h2v6h-6v-2h4v-4z"/></svg>
+
+          <!-- SEGUNDO PLANO -->
+          <button type="button" id="pipButton"
+            class="extra-button" onclick="activateBackground()"
+            aria-label="Pantalla en segundo plano"
+            title="Pantalla en segundo plano">
+            ▣
           </button>
+
+          <!-- PANTALLA COMPLETA ORIGINAL -->
+          <button type="button" id="fullscreenButton"
+            onclick="fullscreen()" aria-label="Pantalla completa"
+            title="Pantalla completa">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 0h2v6h-6v-2h4v-4z"/>
+            </svg>
+          </button>
+
         </div>
       </div>
     </div>
@@ -75,64 +189,115 @@ button{border:0;background:transparent;color:#fff;cursor:pointer;display:flex;al
 </div>
 
 <script>
-const video = document.getElementById("video");
-const player = document.getElementById("player");
-const bar = document.getElementById("bar");
-const time = document.getElementById("time");
-const icon = document.getElementById("icon");
-const smallIcon = document.getElementById("smallIcon");
-const message = document.getElementById("message");
+const video=document.getElementById("video");
+const player=document.getElementById("player");
+const bar=document.getElementById("bar");
+const time=document.getElementById("time");
+const icon=document.getElementById("icon");
+const smallIcon=document.getElementById("smallIcon");
+const message=document.getElementById("message");
+const speedButton=document.getElementById("speedButton");
+
+const speeds=[1,1.25,1.5,1.75,2];
+let speedIndex=0;
 
 function format(t){
-  if(!Number.isFinite(t)) return "0:00";
-  const h=Math.floor(t/3600), m=Math.floor((t%3600)/60), s=Math.floor(t%60);
-  return h>0 ? h+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0") : m+":"+String(s).padStart(2,"0");
+  if(!Number.isFinite(t))return "0:00";
+  const h=Math.floor(t/3600);
+  const m=Math.floor((t%3600)/60);
+  const s=Math.floor(t%60);
+  return h>0
+    ?h+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")
+    :m+":"+String(s).padStart(2,"0");
 }
-function hideMessage(){ message.hidden=true; }
+
+function hideMessage(){message.hidden=true}
 function showMessage(text){
   message.textContent=text;
   message.hidden=false;
 }
+
 function updateIcons(){
   const path=video.paused
-    ? '<path d="M8 5v14l11-7z"/>'
-    : '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+    ?'<path d="M8 5v14l11-7z"/>'
+    :'<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
   icon.innerHTML=path;
   smallIcon.innerHTML=path;
 }
+
 function showControls(){
   player.classList.add("active");
   clearTimeout(player.hideTimeout);
   if(!video.paused){
-    player.hideTimeout=setTimeout(()=>player.classList.remove("active"),2500);
+    player.hideTimeout=setTimeout(()=>{
+      player.classList.remove("active");
+    },2500);
   }
 }
+
 function togglePlay(){
   if(video.paused){
-    video.play().catch(()=>showMessage("No se pudo iniciar el video. Comprobá el enlace MP4."));
+    video.play().catch(()=>{
+      showMessage("No se pudo iniciar el video. Comprobá el enlace MP4.");
+    });
   }else{
     video.pause();
   }
   showControls();
 }
+
 function rewind(){
-  if(Number.isFinite(video.duration)) video.currentTime=Math.max(0,video.currentTime-10);
-  else video.currentTime=Math.max(0,video.currentTime-10);
+  video.currentTime=Math.max(0,video.currentTime-10);
   showControls();
 }
+
 function forward(){
   video.currentTime=Math.min(video.duration||Infinity,video.currentTime+10);
   showControls();
 }
-async function enterFullscreen(){
-  if(player.requestFullscreen) await player.requestFullscreen();
-  else if(player.webkitRequestFullscreen) player.webkitRequestFullscreen();
-  else if(video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+
+/* CAMBIAR VELOCIDAD */
+function changeSpeed(){
+  speedIndex=(speedIndex+1)%speeds.length;
+  const speed=speeds[speedIndex];
+  video.playbackRate=speed;
+  speedButton.textContent=speed+"x";
+  showControls();
 }
+
+/* PANTALLA EN SEGUNDO PLANO */
+async function activateBackground(){
+  try{
+    if(document.pictureInPictureEnabled &&
+       typeof video.requestPictureInPicture==="function"){
+      await video.requestPictureInPicture();
+    }else{
+      showMessage("No se pudo activar la pantalla en segundo plano.");
+      setTimeout(()=>{
+        if(video.readyState>=2)hideMessage();
+      },2500);
+    }
+  }catch(e){
+    showMessage("No se pudo activar la pantalla en segundo plano.");
+    setTimeout(()=>{
+      if(video.readyState>=2)hideMessage();
+    },2500);
+  }
+}
+
+/* PANTALLA COMPLETA ORIGINAL */
 async function fullscreen(){
   try{
     if(!document.fullscreenElement && !document.webkitFullscreenElement){
-      await enterFullscreen();
+      if(player.requestFullscreen){
+        await player.requestFullscreen();
+      }else if(player.webkitRequestFullscreen){
+        player.webkitRequestFullscreen();
+      }else if(video.webkitEnterFullscreen){
+        video.webkitEnterFullscreen();
+      }else{
+        showMessage("No se pudo activar la pantalla completa en este navegador.");
+      }
     }else if(document.exitFullscreen){
       await document.exitFullscreen();
     }else if(document.webkitExitFullscreen){
@@ -142,28 +307,17 @@ async function fullscreen(){
     showMessage("No se pudo activar la pantalla completa en este navegador.");
   }
 }
-async function toggleLandscape(){
-  try{
-    if(!document.fullscreenElement && !document.webkitFullscreenElement){
-      await enterFullscreen();
-    }
-    if(screen.orientation && screen.orientation.lock){
-      await screen.orientation.lock("landscape");
-    }else{
-      showMessage("Tu navegador no permite bloquear la orientación. Girá el teléfono para verlo horizontal.");
-      setTimeout(()=>{if(!video.paused)hideMessage();},2500);
-    }
-  }catch(e){
-    showMessage("Girás el teléfono para ponerlo horizontal. La orientación automática depende del navegador.");
-    setTimeout(()=>{if(video.readyState>=2)hideMessage();},2800);
-  }
-}
 
+/* CONTROLES Y EVENTOS */
 player.addEventListener("mousemove",showControls);
 player.addEventListener("touchstart",showControls,{passive:true});
+
 player.addEventListener("click",e=>{
-  if(e.target.closest("button") || e.target.id==="progress") showControls();
+  if(e.target.closest("button") || e.target.id==="progress"){
+    showControls();
+  }
 });
+
 video.addEventListener("loadstart",()=>showMessage("Cargando video…"));
 video.addEventListener("loadedmetadata",()=>{
   hideMessage();
@@ -171,14 +325,25 @@ video.addEventListener("loadedmetadata",()=>{
 });
 video.addEventListener("loadeddata",hideMessage);
 video.addEventListener("canplay",hideMessage);
-video.addEventListener("playing",()=>{hideMessage();updateIcons();});
-video.addEventListener("play",()=>{hideMessage();updateIcons();});
-video.addEventListener("pause",()=>{updateIcons();showControls();});
+video.addEventListener("playing",()=>{
+  hideMessage();
+  updateIcons();
+});
+video.addEventListener("play",()=>{
+  hideMessage();
+  updateIcons();
+});
+video.addEventListener("pause",()=>{
+  updateIcons();
+  showControls();
+});
 video.addEventListener("waiting",()=>{
-  if(video.readyState<3) showMessage("Cargando video…");
+  if(video.readyState<3)showMessage("Cargando video…");
 });
 video.addEventListener("stalled",()=>{
-  if(video.readyState<3) showMessage("La carga del video se ha detenido. Esperando al servidor…");
+  if(video.readyState<3){
+    showMessage("La carga del video se ha detenido. Esperando al servidor…");
+  }
 });
 video.addEventListener("timeupdate",()=>{
   bar.style.width=(video.duration?(video.currentTime/video.duration)*100:0)+"%";
@@ -187,32 +352,36 @@ video.addEventListener("timeupdate",()=>{
 video.addEventListener("error",()=>{
   showMessage("No se pudo cargar el video. Verificá que el enlace sea directo a un MP4 y que el servidor permita reproducirlo.");
 });
+
 document.getElementById("progress").addEventListener("click",e=>{
-  if(!Number.isFinite(video.duration) || video.duration<=0) return;
+  if(!Number.isFinite(video.duration)||video.duration<=0)return;
   const r=e.currentTarget.getBoundingClientRect();
   const pct=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
   video.currentTime=pct*video.duration;
   showControls();
 });
+
 document.addEventListener("fullscreenchange",()=>{
   if(!document.fullscreenElement && screen.orientation && screen.orientation.unlock){
-    try{screen.orientation.unlock();}catch(e){}
+    try{screen.orientation.unlock()}catch(e){}
   }
 });
 document.addEventListener("webkitfullscreenchange",()=>{
   if(!document.webkitFullscreenElement && screen.orientation && screen.orientation.unlock){
-    try{screen.orientation.unlock();}catch(e){}
+    try{screen.orientation.unlock()}catch(e){}
   }
 });
 
-// La aplicación envía el video mediante ?src=ENLACE_MP4
+/* RECIBIR VIDEO MEDIANTE ?src=ENLACE_MP4 */
 const videoUrl=new URLSearchParams(location.search).get("src");
+
 if(videoUrl){
   video.src=videoUrl;
   video.load();
 }else{
   showMessage("No se recibió ningún enlace de video.");
 }
+
 player.classList.add("active");
 updateIcons();
 </script>
