@@ -3,182 +3,155 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080a10">
 <title>L!N MOVIES - Acceso</title>
 
 <style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  min-height:100vh;
+  background:#080a10;
+  color:#fff;
+  font-family:Arial,sans-serif;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
 }
 
-body {
-  min-height: 100vh;
-  background: #080a10;
-  color: #fff;
-  font-family: Arial, sans-serif;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
+.container{
+  width:100%;
+  max-width:390px;
+  background:#111722;
+  border:1px solid #202938;
+  border-radius:18px;
+  padding:30px 24px;
+  box-shadow:0 15px 50px #0008;
 }
 
-.container {
-  width: 100%;
-  max-width: 390px;
-  background: #111722;
-  border: 1px solid #202938;
-  border-radius: 18px;
-  padding: 30px 24px;
-  box-shadow: 0 15px 50px #0008;
+.logo{
+  text-align:center;
+  font-size:29px;
+  font-weight:900;
+  margin-bottom:8px;
 }
 
-.logo {
-  text-align: center;
-  font-size: 29px;
-  font-weight: 900;
-  letter-spacing: 1px;
-  margin-bottom: 8px;
+.logo span{color:#ed2638}
+
+.subtitle{
+  text-align:center;
+  color:#8993a3;
+  font-size:13px;
+  margin-bottom:28px;
 }
 
-.logo span {
-  color: #ed2638;
+.tabs{
+  display:flex;
+  background:#080d15;
+  padding:5px;
+  border-radius:10px;
+  gap:5px;
+  margin-bottom:24px;
 }
 
-.subtitle {
-  text-align: center;
-  color: #8993a3;
-  font-size: 13px;
-  margin-bottom: 28px;
+.tabs button{
+  flex:1;
+  padding:12px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:#8993a3;
+  font-weight:bold;
+  cursor:pointer;
 }
 
-.tabs {
-  display: flex;
-  background: #080d15;
-  padding: 5px;
-  border-radius: 10px;
-  margin-bottom: 24px;
-  gap: 5px;
+.tabs button.active{
+  background:#ed2638;
+  color:white;
 }
 
-.tabs button {
-  flex: 1;
-  border: none;
-  border-radius: 7px;
-  background: transparent;
-  color: #8993a3;
-  padding: 12px;
-  font-weight: bold;
-  cursor: pointer;
+h2{font-size:21px;margin-bottom:7px}
+
+.description{
+  color:#8993a3;
+  font-size:13px;
+  margin-bottom:22px;
+  line-height:1.5;
 }
 
-.tabs button.active {
-  background: #ed2638;
-  color: #fff;
+.field{margin-bottom:16px}
+
+.field label{
+  display:block;
+  font-size:13px;
+  color:#c4cbd5;
+  margin-bottom:8px;
 }
 
-.form-title {
-  font-size: 21px;
-  margin-bottom: 7px;
+.field input{
+  width:100%;
+  height:48px;
+  padding:0 14px;
+  border-radius:9px;
+  border:1px solid #293546;
+  background:#080d15;
+  color:white;
+  outline:none;
+  font-size:15px;
 }
 
-.form-description {
-  color: #8993a3;
-  font-size: 13px;
-  margin-bottom: 22px;
-  line-height: 1.5;
+.field input:focus{border-color:#ed2638}
+
+.field input::placeholder{color:#657080}
+
+.main-button{
+  width:100%;
+  height:49px;
+  border:0;
+  border-radius:9px;
+  background:#ed2638;
+  color:white;
+  font-weight:bold;
+  font-size:14px;
+  cursor:pointer;
+  margin-top:8px;
 }
 
-.field {
-  margin-bottom: 16px;
+.main-button:disabled{
+  opacity:.6;
+  cursor:wait;
 }
 
-.field label {
-  display: block;
-  font-size: 13px;
-  color: #c4cbd5;
-  margin-bottom: 8px;
+.message{
+  display:none;
+  padding:12px;
+  border-radius:8px;
+  font-size:13px;
+  line-height:1.4;
+  margin-bottom:15px;
 }
 
-.field input {
-  width: 100%;
-  height: 48px;
-  padding: 0 14px;
-  border-radius: 9px;
-  border: 1px solid #293546;
-  background: #080d15;
-  color: #fff;
-  outline: none;
-  font-size: 15px;
+.message.error{
+  display:block;
+  background:#391820;
+  color:#ff9aa5;
 }
 
-.field input:focus {
-  border-color: #ed2638;
+.message.success{
+  display:block;
+  background:#123326;
+  color:#8ce4b5;
 }
 
-.field input::placeholder {
-  color: #657080;
-}
+.hidden{display:none!important}
 
-.main-button {
-  width: 100%;
-  height: 49px;
-  border: none;
-  border-radius: 9px;
-  background: #ed2638;
-  color: white;
-  font-weight: bold;
-  font-size: 14px;
-  cursor: pointer;
-  margin-top: 8px;
-}
-
-.main-button:disabled {
-  opacity: .6;
-  cursor: wait;
-}
-
-.message {
-  display: none;
-  padding: 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  line-height: 1.4;
-  margin-bottom: 15px;
-}
-
-.message.error {
-  display: block;
-  background: #391820;
-  color: #ff9aa5;
-  border: 1px solid #692633;
-}
-
-.message.success {
-  display: block;
-  background: #123326;
-  color: #8ce4b5;
-  border: 1px solid #245a40;
-}
-
-.footer {
-  text-align: center;
-  color: #657080;
-  font-size: 11px;
-  margin-top: 25px;
-}
-
-.hidden {
-  display: none !important;
-}
-
-.loading {
-  text-align: center;
-  color: #8993a3;
-  font-size: 13px;
-  margin-top: 15px;
+.footer{
+  text-align:center;
+  color:#657080;
+  font-size:11px;
+  margin-top:25px;
 }
 </style>
 </head>
@@ -191,48 +164,38 @@ body {
   <div class="subtitle">Tu entretenimiento comienza aquí</div>
 
   <div class="tabs">
-    <button id="tabLogin" class="active" type="button">
-      ENTRAR
-    </button>
-    <button id="tabRegister" type="button">
-      REGISTRARSE
-    </button>
+    <button id="tabLogin" class="active" type="button">ENTRAR</button>
+    <button id="tabRegister" type="button">REGISTRARSE</button>
   </div>
 
   <div id="message" class="message"></div>
 
-  <!-- INICIO DE SESIÓN -->
+  <!-- LOGIN -->
   <form id="loginForm">
 
-    <h2 class="form-title">Bienvenido</h2>
-    <p class="form-description">
-      Ingresa con tu cuenta para continuar.
-    </p>
+    <h2>Bienvenido</h2>
+    <p class="description">Ingresa con tu cuenta para continuar.</p>
 
     <div class="field">
       <label for="loginUsername">Usuario</label>
-      <input
-        id="loginUsername"
+      <input id="loginUsername"
         type="text"
         placeholder="Tu nombre de usuario"
         minlength="3"
         maxlength="24"
         autocomplete="username"
-        required
-      >
+        required>
     </div>
 
     <div class="field">
       <label for="loginPassword">Contraseña</label>
-      <input
-        id="loginPassword"
+      <input id="loginPassword"
         type="password"
         placeholder="Tu contraseña"
         minlength="8"
         maxlength="128"
         autocomplete="current-password"
-        required
-      >
+        required>
     </div>
 
     <button class="main-button" id="loginButton" type="submit">
@@ -244,48 +207,40 @@ body {
   <!-- REGISTRO -->
   <form id="registerForm" class="hidden">
 
-    <h2 class="form-title">Crear cuenta</h2>
-    <p class="form-description">
-      Regístrate para acceder a L!N MOVIES.
-    </p>
+    <h2>Crear cuenta</h2>
+    <p class="description">Regístrate para acceder a L!N MOVIES.</p>
 
     <div class="field">
       <label for="registerUsername">Nombre de usuario</label>
-      <input
-        id="registerUsername"
+      <input id="registerUsername"
         type="text"
         placeholder="Elige un usuario"
         minlength="3"
         maxlength="24"
         autocomplete="username"
-        required
-      >
+        required>
     </div>
 
     <div class="field">
       <label for="registerPassword">Contraseña</label>
-      <input
-        id="registerPassword"
+      <input id="registerPassword"
         type="password"
         placeholder="Mínimo 8 caracteres"
         minlength="8"
         maxlength="128"
         autocomplete="new-password"
-        required
-      >
+        required>
     </div>
 
     <div class="field">
       <label for="confirmPassword">Repetir contraseña</label>
-      <input
-        id="confirmPassword"
+      <input id="confirmPassword"
         type="password"
         placeholder="Confirma tu contraseña"
         minlength="8"
         maxlength="128"
         autocomplete="new-password"
-        required
-      >
+        required>
     </div>
 
     <button class="main-button" id="registerButton" type="submit">
@@ -294,309 +249,221 @@ body {
 
   </form>
 
-  <div id="loading" class="loading hidden">
-    Comprobando sesión...
-  </div>
-
-  <div class="footer">
-    L!N MOVIES · Sistema de usuarios
-  </div>
+  <div class="footer">L!N MOVIES · Sistema de usuarios</div>
 
 </div>
 
 <script>
-/* ==================================
-   CONFIGURACIÓN
-================================== */
-
-// Worker independiente de usuarios.
+/* CONFIGURACIÓN */
 const API_URL = "https://lin-usuarios-api.lincarter208.workers.dev";
-
-// REEMPLAZA ESTA DIRECCIÓN POR EL ENLACE REAL
-// DE TU APLICACIÓN L!N MOVIES EN APPCREATOR24.
-const APP_URL = "COLOCA_AQUI_EL_ENLACE_DE_TU_APLICACION";
-
 const TOKEN_KEY = "lin_movies_user_token";
 
-/* ==================================
-   ELEMENTOS
-================================== */
-
+/* ELEMENTOS */
 const tabLogin = document.getElementById("tabLogin");
 const tabRegister = document.getElementById("tabRegister");
-
 const loginForm = document.getElementById("loginForm");
 const registerForm = document.getElementById("registerForm");
-
 const message = document.getElementById("message");
-const loading = document.getElementById("loading");
-
 const loginButton = document.getElementById("loginButton");
 const registerButton = document.getElementById("registerButton");
 
-/* ==================================
-   MENSAJES
-================================== */
-
-function showMessage(text, type = "error") {
-  message.textContent = text;
-  message.className = "message " + type;
+/* MENSAJES */
+function showMessage(text,type="error"){
+  message.textContent=text;
+  message.className="message "+type;
 }
 
-function hideMessage() {
-  message.textContent = "";
-  message.className = "message";
+function hideMessage(){
+  message.textContent="";
+  message.className="message";
 }
 
-/* ==================================
-   CAMBIAR ENTRE FORMULARIOS
-================================== */
-
-function showLogin() {
+/* FORMULARIOS */
+function showLogin(){
   loginForm.classList.remove("hidden");
   registerForm.classList.add("hidden");
-
   tabLogin.classList.add("active");
   tabRegister.classList.remove("active");
-
   hideMessage();
 }
 
-function showRegister() {
+function showRegister(){
   registerForm.classList.remove("hidden");
   loginForm.classList.add("hidden");
-
   tabRegister.classList.add("active");
   tabLogin.classList.remove("active");
-
   hideMessage();
 }
 
-tabLogin.addEventListener("click", showLogin);
-tabRegister.addEventListener("click", showRegister);
+tabLogin.addEventListener("click",showLogin);
+tabRegister.addEventListener("click",showRegister);
 
-/* ==================================
-   COMUNICACIÓN CON EL WORKER
-================================== */
-
-async function apiRequest(path, options = {}) {
-  const response = await fetch(API_URL + path, {
+/* API */
+async function apiRequest(path,options={}){
+  const response=await fetch(API_URL+path,{
     ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {})
+    headers:{
+      "Content-Type":"application/json",
+      ...(options.headers||{})
     }
   });
 
   let data;
 
-  try {
-    data = await response.json();
-  } catch {
+  try{
+    data=await response.json();
+  }catch{
     throw new Error("El servidor devolvió una respuesta inválida.");
   }
 
-  if (!response.ok || data.ok === false) {
-    throw new Error(
-      data.error || data.mensaje || "No se pudo completar la solicitud."
-    );
+  if(!response.ok||data.ok===false){
+    throw new Error(data.error||data.mensaje||"No se pudo completar la solicitud.");
   }
 
   return data;
 }
 
-/* ==================================
-   ABRIR L!N MOVIES
-================================== */
-
-function openApp(token) {
-  if (
-    !APP_URL ||
-    APP_URL.includes("COLOCA_AQUI") ||
-    !/^https?:\/\//i.test(APP_URL)
-  ) {
-    showMessage(
-      "La cuenta funciona, pero falta configurar el enlace de tu aplicación.",
-      "success"
-    );
-    return;
-  }
-
-  // El token se entrega en el fragmento de la URL.
-  // La aplicación deberá leerlo para validar la sesión.
-  const separator = APP_URL.includes("#") ? "&" : "#";
-  window.location.replace(
-    APP_URL + separator + "lin_token=" + encodeURIComponent(token)
-  );
-}
-
-/* ==================================
-   INICIAR SESIÓN
-================================== */
-
-loginForm.addEventListener("submit", async function(event) {
+/* INICIO DE SESIÓN */
+loginForm.addEventListener("submit",async function(event){
   event.preventDefault();
   hideMessage();
 
-  const username = document.getElementById("loginUsername")
+  const username=document.getElementById("loginUsername")
     .value.trim().toLowerCase();
 
-  const password = document.getElementById("loginPassword").value;
+  const password=document.getElementById("loginPassword").value;
 
-  loginButton.disabled = true;
-  loginButton.textContent = "VERIFICANDO...";
+  loginButton.disabled=true;
+  loginButton.textContent="VERIFICANDO...";
 
-  try {
-    const data = await apiRequest("/api/login", {
-      method: "POST",
-      body: JSON.stringify({
-        username,
-        password
-      })
+  try{
+    const data=await apiRequest("/api/login",{
+      method:"POST",
+      body:JSON.stringify({username,password})
     });
 
-    if (!data.token) {
+    if(!data.token){
       throw new Error("El servidor no entregó el token de acceso.");
     }
 
-    localStorage.setItem(TOKEN_KEY, data.token);
+    localStorage.setItem(TOKEN_KEY,data.token);
 
-    showMessage("Inicio de sesión correcto. Abriendo L!N MOVIES...", "success");
+    showMessage(
+      "Inicio de sesión correcto. Ya puedes entrar a L!N MOVIES.",
+      "success"
+    );
 
-    openApp(data.token);
+    loginForm.reset();
 
-  } catch (error) {
+    document.dispatchEvent(new CustomEvent("lin-login-success",{
+      detail:{token:data.token,user:data.user||null}
+    }));
+
+  }catch(error){
     showMessage(error.message);
-  } finally {
-    loginButton.disabled = false;
-    loginButton.textContent = "INICIAR SESIÓN";
+  }finally{
+    loginButton.disabled=false;
+    loginButton.textContent="INICIAR SESIÓN";
   }
 });
 
-/* ==================================
-   REGISTRAR USUARIO
-================================== */
-
-registerForm.addEventListener("submit", async function(event) {
+/* REGISTRO */
+registerForm.addEventListener("submit",async function(event){
   event.preventDefault();
   hideMessage();
 
-  const username = document.getElementById("registerUsername")
+  const username=document.getElementById("registerUsername")
     .value.trim().toLowerCase();
 
-  const password = document.getElementById("registerPassword").value;
-  const confirmPassword = document.getElementById("confirmPassword").value;
+  const password=document.getElementById("registerPassword").value;
+  const confirmPassword=document.getElementById("confirmPassword").value;
 
-  if (!/^[a-z0-9_]{3,24}$/.test(username)) {
-    showMessage(
-      "El usuario debe tener entre 3 y 24 caracteres. Usa letras, números o guion bajo."
-    );
+  if(!/^[a-z0-9_]{3,24}$/.test(username)){
+    showMessage("Usa entre 3 y 24 caracteres: letras, números o guion bajo.");
     return;
   }
 
-  if (password.length < 8 || password.length > 128) {
+  if(password.length<8||password.length>128){
     showMessage("La contraseña debe tener entre 8 y 128 caracteres.");
     return;
   }
 
-  if (password !== confirmPassword) {
+  if(password!==confirmPassword){
     showMessage("Las contraseñas no coinciden.");
     return;
   }
 
-  registerButton.disabled = true;
-  registerButton.textContent = "CREANDO CUENTA...";
+  registerButton.disabled=true;
+  registerButton.textContent="CREANDO CUENTA...";
 
-  try {
-    await apiRequest("/api/register", {
-      method: "POST",
-      body: JSON.stringify({
-        username,
-        password
-      })
+  try{
+    await apiRequest("/api/register",{
+      method:"POST",
+      body:JSON.stringify({username,password})
     });
 
     showLogin();
 
-    document.getElementById("loginUsername").value = username;
-    document.getElementById("loginPassword").value = "";
+    document.getElementById("loginUsername").value=username;
 
     showMessage(
       "Cuenta creada correctamente. Ahora puedes iniciar sesión.",
       "success"
     );
 
-  } catch (error) {
+    registerForm.reset();
+
+  }catch(error){
     showMessage(error.message);
-  } finally {
-    registerButton.disabled = false;
-    registerButton.textContent = "CREAR CUENTA";
+  }finally{
+    registerButton.disabled=false;
+    registerButton.textContent="CREAR CUENTA";
   }
 });
 
-/* ==================================
-   COMPROBAR SESIÓN EXISTENTE
-================================== */
+/* VALIDAR SESIÓN */
+async function checkSession(){
+  const token=localStorage.getItem(TOKEN_KEY);
 
-async function checkSession() {
-  const token = localStorage.getItem(TOKEN_KEY);
+  if(!token)return;
 
-  if (!token) return;
-
-  loading.classList.remove("hidden");
-  loginForm.classList.add("hidden");
-  registerForm.classList.add("hidden");
-
-  try {
-    await apiRequest("/api/me", {
-      method: "GET",
-      headers: {
-        "Authorization": "Bearer " + token
-      }
+  try{
+    await apiRequest("/api/me",{
+      method:"GET",
+      headers:{"Authorization":"Bearer "+token}
     });
 
-    openApp(token);
+    showMessage("Ya tienes una sesión iniciada.", "success");
 
-  } catch (error) {
+  }catch(error){
     localStorage.removeItem(TOKEN_KEY);
-
-    loading.classList.add("hidden");
-    loginForm.classList.remove("hidden");
-    showMessage("Tu sesión ha vencido. Inicia sesión nuevamente.");
   }
 }
 
-/* ==================================
-   CERRAR SESIÓN
-================================== */
+/* CERRAR SESIÓN */
+async function logout(){
+  const token=localStorage.getItem(TOKEN_KEY);
 
-async function logout() {
-  const token = localStorage.getItem(TOKEN_KEY);
-
-  try {
-    if (token) {
-      await apiRequest("/api/logout", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + token
-        }
+  try{
+    if(token){
+      await apiRequest("/api/logout",{
+        method:"POST",
+        headers:{"Authorization":"Bearer "+token}
       });
     }
-  } catch (error) {
-    console.warn("No se pudo cerrar la sesión en el servidor:", error);
+  }catch(error){
+    console.warn("Error al cerrar sesión:",error);
   }
 
   localStorage.removeItem(TOKEN_KEY);
-  window.location.reload();
+
+  document.dispatchEvent(new CustomEvent("lin-logout"));
+
+  showLogin();
 }
 
-// Permite que la aplicación pueda solicitar el cierre
-// de sesión llamando a window.LINLogout().
-window.LINLogout = logout;
-
-/* ==================================
-   INICIO
-================================== */
+/* FUNCIÓN DISPONIBLE PARA LA APLICACIÓN */
+window.LINLogout=logout;
 
 checkSession();
 </script>
