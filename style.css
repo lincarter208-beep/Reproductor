@@ -146,34 +146,3 @@ main{max-width:1100px;margin:auto;padding-bottom:40px}.search-area{padding:12px 
 .menu-item span{
   color:#fff;
 }
-
-#menu #btnActualizarContenido {
-  all: unset !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 100% !important;
-  min-height: 46px !important;
-  box-sizing: border-box !important;
-  padding: 14px 12px !important;
-  margin: 5px 0 10px !important;
-  background: #181f2b !important;
-  color: #ffffff !important;
-  border: 1px solid #ed2638 !important;
-  border-radius: 10px !important;
-  font-family: Arial, Helvetica, sans-serif !important;
-  font-size: 13px !important;
-  font-weight: 800 !important;
-  letter-spacing: .5px !important;
-  cursor: pointer !important;
-}
-
-#menu #btnActualizarContenido:active {
-  background: #ed2638 !important;
-  transform: scale(.97);
-}
-
-#menu #btnActualizarContenido:disabled {
-  opacity: .6 !important;
-  cursor: wait !important;
-}
