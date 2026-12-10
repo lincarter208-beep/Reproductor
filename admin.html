@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080a10">
+<title>L!N MOVIES · Administrador</title>
+<style>
+:root{color-scheme:dark;--bg:#080a10;--panel:#111722;--panel2:#18202d;--line:#263244;--red:#ed2638;--text:#f4f6fb;--muted:#9ba7b8;--green:#35c982}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:2;background:#080a10ed;border-bottom:1px solid var(--line);padding:16px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:900;letter-spacing:.4px}.brand b{color:var(--red)}main{width:min(760px,100%);margin:auto;padding:18px 14px 50px}
+h1{font-size:22px;margin:8px 0 5px}h2{font-size:17px;margin:0 0 14px}.muted{color:var(--muted);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+label{display:block;font-size:13px;color:#c6cfdb;margin:12px 0 6px}
+input,select{width:100%;background:#090e17;color:var(--text);border:1px solid #344154;border-radius:10px;padding:12px;font:inherit;min-height:45px}
+button{border:0;border-radius:10px;padding:12px 15px;font:700 14px system-ui;cursor:pointer}
+.primary{background:var(--red);color:white}.secondary{background:var(--panel2);color:white;border:1px solid var(--line)}.danger{background:#3a1720;color:#ffb5bd;border:1px solid #692632}.green{color:var(--green)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hidden{display:none!important}
+.item{padding:13px;border:1px solid var(--line);border-radius:12px;margin:10px 0;background:#0c121c}
+.item strong{display:block;font-size:15px;overflow-wrap:anywhere}.item small{display:block;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
+.item .actions{margin-top:10px}.item .actions button{padding:9px}
+#message{font-size:13px;margin-top:10px;white-space:pre-wrap}.error{color:#ff8d98}.success{color:var(--green)}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px}
+@media(max-width:440px){.grid{grid-template-columns:1fr}.card{padding:14px}}
+</style>
+</head>
+<body>
+<header><div class="brand">L!N <b>MOVIES</b> <span class="muted">ADMIN</span></div><button id="logout" class="secondary hidden" type="button">Salir</button></header>
+<main>
+<section id="login" class="card">
+<h1>Administrador</h1><p class="muted">Inicia sesión para administrar el catálogo adicional.</p>
+<label for="password">Contraseña privada</label><input id="password" type="password" autocomplete="current-password" placeholder="Tu contraseña de Cloudflare">
+<div class="actions"><button class="primary" id="loginBtn">Entrar</button></div><div id="loginMsg" id="message"></div>
+</section>
+<section id="app" class="hidden">
+<div class="topline"><div><h1>Catálogo adicional</h1><div class="muted">Los cambios se guardan en Cloudflare KV.</div></div><div id="count" class="muted">0 elementos</div></div>
+<section class="card">
+<h2 id="formTitle">Agregar contenido</h2>
+<form id="contentForm">
+<div class="grid">
+<div><label for="type">Tipo</label><select id="type"><option value="movie">Película</option><option value="serie">Serie</option></select></div>
+<div><label for="mode">Modo de reproducción</label><select id="mode"></select></div>
+</div>
+<label for="title">Título</label><input id="title" required placeholder="Nombre de la película o serie">
+<label for="tmdbId">ID de TMDB (opcional)</label><input id="tmdbId" inputmode="numeric" placeholder="Ej. 1301421">
+<div id="urlWrap"><label for="mediaUrl">URL del reproductor</label><input id="mediaUrl" type="url" placeholder="https://..."></div>
+<div id="commandWrap" class="hidden"><label for="command">Comando de AppCreator24</label><input id="command" placeholder="go:s45"></div>
+<div id="seasonWrap" class="grid hidden">
+<div><label for="season">Temporada</label><input id="season" type="number" min="1" value="1"></div>
+<div><label for="episode">Episodio</label><input id="episode" type="number" min="1" value="1"></div>
+</div>
+<div class="actions"><button class="primary" type="submit" id="saveBtn">Guardar contenido</button><button class="secondary hidden" type="button" id="cancelEdit">Cancelar edición</button></div>
+<div id="formMsg"></div>
+</form>
+</section>
+<section class="card">
+<div class="topline"><h2>Contenido guardado</h2><button class="secondary" id="refresh" type="button">Actualizar</button></div>
+<div id="items"><p class="muted">Cargando...</p></div>
+</section>
+</section>
+</main>
+<script>
+const API="https://lin-admin-api.lincarter208.workers.dev";
+const $=id=>document.getElementById(id);
+let catalogo=[], editingId=null, password="";
+function setMsg(id,text,kind=""){const el=$(id);el.textContent=text;el.className=kind;}
+function modes(){
+ const type=$("type").value, mode=$("mode"), old=mode.value;
+ mode.innerHTML="";
+ const opts=type==="movie"
+  ? [["mp4_manual","MP4 manual"],["iframe_manual","Iframe manual"]]
+  : [["serie","Serie (AppCreator24)"],["serie_manual","Serie manual"]];
+ opts.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;mode.append(o)});
+ if(opts.some(o=>o[0]===old))mode.value=old;
+ fields();
+}
+function fields(){
+ const m=$("mode").value, movie=$("type").value==="movie";
+ $("urlWrap").classList.toggle("hidden",!movie);
+ $("commandWrap").classList.toggle("hidden",movie);
+ $("seasonWrap").classList.toggle("hidden",movie);
+ $("mediaUrl").required=movie;
+ $("command").required=!movie;
+}
+$("type").addEventListener("change",modes);$("mode").addEventListener("change",fields);
+function authHeaders(){return {"Content-Type":"application/json","Authorization":"Bearer "+password};}
+async function request(path,options={}){
+ const r=await fetch(API+path,{...options,headers:{...(options.headers||{}),...(options.auth?authHeaders():{})}});
+ let data={};try{data=await r.json()}catch{}
+ if(!r.ok)throw new Error(data.error||("Error HTTP "+r.status));
+ return data;
+}
+async function loadCatalog(){
+ $("items").innerHTML='<p class="muted">Cargando...</p>';
+ try{
+  catalogo=await request("/api/catalogo");
+  if(!Array.isArray(catalogo))catalogo=[];
+  $("count").textContent=catalogo.length+" elementos";
+  renderItems();
+ }catch(e){$("items").textContent=e.message;setMsg("formMsg","No se pudo cargar el catálogo: "+e.message,"error");}
+}
+function renderItems(){
+ const host=$("items");host.innerHTML="";
+ if(!catalogo.length){host.innerHTML='<p class="muted">Todavía no agregaste películas ni series.</p>';return;}
+ [...catalogo].reverse().forEach(item=>{
+  const card=document.createElement("div");card.className="item";
+  const title=document.createElement("strong");title.textContent=item.title||"Sin título";
+  const meta=document.createElement("small");meta.textContent=(item.type==="serie"?"Serie":"Película")+" · "+item.modo+(item.id?" · TMDB: "+item.id:"");
+  const actions=document.createElement("div");actions.className="actions";
+  const edit=document.createElement("button");edit.className="secondary";edit.textContent="Editar";edit.onclick=()=>editItem(item);
+  const del=document.createElement("button");del.className="danger";del.textContent="Eliminar";del.onclick=()=>deleteItem(item);
+  actions.append(edit,del);card.append(title,meta,actions);host.append(card);
+ });
+}
+function resetForm(){
+ editingId=null;$("contentForm").reset();$("type").value="movie";modes();
+ $("formTitle").textContent="Agregar contenido";$("saveBtn").textContent="Guardar contenido";
+ $("cancelEdit").classList.add("hidden");setMsg("formMsg","");
+}
+function editItem(item){
+ editingId=item.adminId;$("type").value=item.type;modes();$("mode").value=item.modo;fields();
+ $("title").value=item.title||"";$("tmdbId").value=item.id??"";
+ $("mediaUrl").value=item.url||"";$("command").value=item.command||"";
+ $("season").value=item.se||1;$("episode").value=item.ep||1;
+ $("formTitle").textContent="Editar contenido";$("saveBtn").textContent="Guardar cambios";
+ $("cancelEdit").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});
+}
+$("cancelEdit").onclick=resetForm;
+$("contentForm").addEventListener("submit",async e=>{
+ e.preventDefault();const type=$("type").value,modo=$("mode").value;
+ const rawId=$("tmdbId").value.trim();
+ const item={type,modo,title:$("title").value.trim()};
+ if(rawId)item.id=Number(rawId);
+ if(type==="movie")item.url=$("mediaUrl").value.trim();
+ else {item.command=$("command").value.trim();item.se=Number($("season").value)||1;item.ep=Number($("episode").value)||1;}
+ $("saveBtn").disabled=true;setMsg("formMsg","Guardando...");
+ try{
+  if(editingId)await request("/api/catalogo/"+encodeURIComponent(editingId),{method:"PUT",body:JSON.stringify(item),auth:true});
+  else await request("/api/catalogo",{method:"POST",body:JSON.stringify(item),auth:true});
+  setMsg("formMsg","Contenido guardado correctamente.","success");resetForm();await loadCatalog();
+ }catch(err){setMsg("formMsg",err.message,"error");}
+ finally{$("saveBtn").disabled=false;}
+});
+async function deleteItem(item){
+ if(!confirm('¿Eliminar "'+item.title+'"?'))return;
+ try{await request("/api/catalogo/"+encodeURIComponent(item.adminId),{method:"DELETE",auth:true});await loadCatalog();}
+ catch(e){alert("No se pudo eliminar: "+e.message);}
+}
+async function enter(){
+ const candidate=$("password").value;
+ if(!candidate){setMsg("loginMsg","Escribe tu contraseña.","error");return;}
+ password=candidate;
+ try{
+  await request("/api/catalogo");
+  // Comprobar la contraseña con una petición protegida sin modificar datos:
+  const test=await fetch(API+"/api/catalogo/__test__",{headers:authHeaders()});
+  if(test.status===401)throw new Error("Contraseña incorrecta.");
+  if(test.status!==404) {
+    const body=await test.json().catch(()=>({}));
+    if(test.status!==404 && !body.error) throw new Error("No se pudo verificar el acceso.");
+  }
+  sessionStorage.setItem("lin_admin_password",password);
+  $("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");
+  await loadCatalog();
+ }catch(e){password="";setMsg("loginMsg",e.message,"error");}
+}
+$("loginBtn").onclick=enter;$("password").addEventListener("keydown",e=>{if(e.key==="Enter")enter()});
+$("refresh").onclick=loadCatalog;
+$("logout").onclick=()=>{password="";sessionStorage.removeItem("lin_admin_password");$("app").classList.add("hidden");$("login").classList.remove("hidden");$("logout").classList.add("hidden");$("password").value="";resetForm();};
+modes();
+const saved=sessionStorage.getItem("lin_admin_password");
+if(saved){$("password").value=saved;enter();}
+</script>
+</body>
+</html>
