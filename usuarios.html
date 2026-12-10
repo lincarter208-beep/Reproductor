@@ -1,0 +1,1045 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080a10">
+<title>L!N MOVIES - Administrador de usuarios</title>
+
+<style>
+:root {
+  --bg:#080a10;
+  --panel:#111722;
+  --panel2:#18202d;
+  --red:#ed2638;
+  --text:#f4f5f8;
+  --muted:#929aaa;
+  --green:#20c77a;
+  --yellow:#e8b54a;
+  --border:#252e3d;
+}
+
+* {
+  box-sizing:border-box;
+}
+
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial, sans-serif;
+  min-height:100vh;
+}
+
+button,input {
+  font:inherit;
+}
+
+button {
+  cursor:pointer;
+}
+
+.hidden {
+  display:none !important;
+}
+
+header {
+  height:65px;
+  padding:0 18px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:#0d111a;
+  border-bottom:1px solid var(--border);
+  position:sticky;
+  top:0;
+  z-index:10;
+}
+
+.logo {
+  font-size:21px;
+  font-weight:900;
+  letter-spacing:-1px;
+}
+
+.logo span {
+  color:var(--red);
+}
+
+.header-right {
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.header-label {
+  color:var(--muted);
+  font-size:11px;
+  letter-spacing:1px;
+}
+
+.container {
+  width:100%;
+  max-width:1050px;
+  margin:auto;
+  padding:25px 16px 50px;
+}
+
+.login-box {
+  width:100%;
+  max-width:390px;
+  margin:90px auto;
+  padding:27px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:17px;
+  box-shadow:0 15px 45px #0005;
+}
+
+.login-logo {
+  text-align:center;
+  font-size:30px;
+  font-weight:900;
+  margin-bottom:8px;
+}
+
+.login-logo span {
+  color:var(--red);
+}
+
+.login-subtitle {
+  text-align:center;
+  color:var(--muted);
+  font-size:13px;
+  margin-bottom:28px;
+}
+
+h1 {
+  font-size:23px;
+  margin:0 0 7px;
+}
+
+.subtitle {
+  color:var(--muted);
+  font-size:13px;
+  margin:0 0 22px;
+}
+
+label {
+  display:block;
+  color:#c5cad4;
+  font-size:12px;
+  margin-bottom:8px;
+}
+
+input {
+  width:100%;
+  padding:14px;
+  border:1px solid var(--border);
+  background:#090e17;
+  color:white;
+  border-radius:9px;
+  outline:none;
+  margin-bottom:15px;
+}
+
+input:focus {
+  border-color:var(--red);
+}
+
+.btn {
+  border:0;
+  border-radius:9px;
+  padding:12px 16px;
+  color:white;
+  font-weight:bold;
+  background:var(--panel2);
+}
+
+.btn:disabled {
+  opacity:.5;
+  cursor:wait;
+}
+
+.btn-red {
+  background:var(--red);
+}
+
+.btn-green {
+  background:#147c51;
+}
+
+.btn-yellow {
+  background:#80601c;
+}
+
+.btn-gray {
+  background:#303a4a;
+}
+
+.btn-small {
+  padding:9px 11px;
+  font-size:12px;
+}
+
+.full {
+  width:100%;
+}
+
+.message {
+  margin-top:13px;
+  padding:12px;
+  border-radius:8px;
+  font-size:13px;
+  line-height:1.4;
+  display:none;
+}
+
+.message.error {
+  display:block;
+  background:#40151d;
+  color:#ff9ba5;
+}
+
+.message.success {
+  display:block;
+  background:#103b2b;
+  color:#86e7b7;
+}
+
+.topbar {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-bottom:20px;
+}
+
+.top-actions {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+.stats {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  margin-bottom:20px;
+}
+
+.stat {
+  background:var(--panel);
+  border:1px solid var(--border);
+  padding:17px;
+  border-radius:12px;
+}
+
+.stat-label {
+  color:var(--muted);
+  font-size:11px;
+  margin-bottom:9px;
+}
+
+.stat-number {
+  font-size:25px;
+  font-weight:800;
+}
+
+.search-box {
+  display:flex;
+  gap:10px;
+  margin-bottom:16px;
+}
+
+.search-box input {
+  margin:0;
+  flex:1;
+}
+
+.table-container {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:13px;
+  overflow:hidden;
+}
+
+.table-title {
+  padding:17px;
+  border-bottom:1px solid var(--border);
+  font-weight:bold;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.user-list {
+  display:flex;
+  flex-direction:column;
+}
+
+.user-card {
+  padding:16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+}
+
+.user-card:last-child {
+  border-bottom:0;
+}
+
+.user-info {
+  min-width:0;
+  flex:1;
+}
+
+.username {
+  font-size:15px;
+  font-weight:bold;
+  margin-bottom:7px;
+  overflow-wrap:anywhere;
+}
+
+.user-date {
+  font-size:11px;
+  color:var(--muted);
+  line-height:1.7;
+}
+
+.status {
+  display:inline-block;
+  font-size:10px;
+  font-weight:bold;
+  padding:5px 9px;
+  border-radius:20px;
+  margin-top:8px;
+}
+
+.status.active {
+  background:#103d2c;
+  color:#6be3a5;
+}
+
+.status.blocked {
+  background:#461820;
+  color:#ff8995;
+}
+
+.user-actions {
+  display:flex;
+  gap:7px;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+}
+
+.empty {
+  padding:35px 15px;
+  color:var(--muted);
+  text-align:center;
+  font-size:13px;
+}
+
+.loading {
+  padding:30px;
+  text-align:center;
+  color:var(--muted);
+}
+
+.logout {
+  background:transparent;
+  border:1px solid var(--border);
+  color:#ddd;
+  padding:9px 12px;
+  border-radius:8px;
+  font-size:12px;
+}
+
+.modal-bg {
+  position:fixed;
+  inset:0;
+  z-index:30;
+  background:#000b;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:18px;
+}
+
+.modal {
+  width:100%;
+  max-width:390px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:22px;
+}
+
+.modal h2 {
+  font-size:19px;
+  margin:0 0 12px;
+}
+
+.modal p {
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.5;
+}
+
+.password-result {
+  background:#090e17;
+  border:1px dashed var(--green);
+  border-radius:10px;
+  padding:15px;
+  font-size:17px;
+  font-weight:bold;
+  color:#7be5ad;
+  overflow-wrap:anywhere;
+  margin:17px 0;
+  text-align:center;
+  user-select:all;
+}
+
+.modal-actions {
+  display:flex;
+  gap:9px;
+}
+
+.modal-actions button {
+  flex:1;
+}
+
+@media(max-width:600px) {
+  .stats {
+    gap:7px;
+  }
+
+  .stat {
+    padding:12px 9px;
+  }
+
+  .stat-number {
+    font-size:21px;
+  }
+
+  .stat-label {
+    font-size:10px;
+  }
+
+  .user-card {
+    align-items:flex-start;
+    flex-direction:column;
+  }
+
+  .user-actions {
+    width:100%;
+    justify-content:flex-start;
+  }
+
+  .user-actions button {
+    flex:1;
+  }
+
+  .header-label {
+    display:none;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">L!N <span>MOVIES</span></div>
+
+  <div class="header-right">
+    <span class="header-label">ADMINISTRACIÓN DE USUARIOS</span>
+    <button class="logout hidden" id="btnLogout">CERRAR SESIÓN</button>
+  </div>
+</header>
+
+<!-- LOGIN -->
+<section id="loginSection" class="container">
+  <div class="login-box">
+
+    <div class="login-logo">L!N <span>MOVIES</span></div>
+
+    <div class="login-subtitle">
+      PANEL PRIVADO DE ADMINISTRACIÓN
+    </div>
+
+    <h1>Administrador</h1>
+    <p class="subtitle">Introduce tu contraseña administrativa.</p>
+
+    <form id="loginForm">
+      <label for="adminPassword">Contraseña de administrador</label>
+
+      <input
+        id="adminPassword"
+        type="password"
+        placeholder="Introduce tu contraseña"
+        autocomplete="current-password"
+        required
+      >
+
+      <button class="btn btn-red full" id="btnLogin" type="submit">
+        ENTRAR AL PANEL
+      </button>
+    </form>
+
+    <div id="loginMessage" class="message"></div>
+
+  </div>
+</section>
+
+<!-- PANEL -->
+<main id="panelSection" class="container hidden">
+
+  <div class="topbar">
+    <div>
+      <h1>Administrar usuarios</h1>
+      <p class="subtitle">Gestiona las cuentas registradas en L!N MOVIES.</p>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn btn-gray" id="btnActualizar">
+        ↻ ACTUALIZAR
+      </button>
+    </div>
+  </div>
+
+  <section class="stats">
+
+    <div class="stat">
+      <div class="stat-label">TOTAL USUARIOS</div>
+      <div class="stat-number" id="totalUsuarios">0</div>
+    </div>
+
+    <div class="stat">
+      <div class="stat-label">CUENTAS ACTIVAS</div>
+      <div class="stat-number" id="totalActivos">0</div>
+    </div>
+
+    <div class="stat">
+      <div class="stat-label">BLOQUEADOS</div>
+      <div class="stat-number" id="totalBloqueados">0</div>
+    </div>
+
+  </section>
+
+  <div class="search-box">
+    <input
+      type="search"
+      id="buscarUsuario"
+      placeholder="Buscar usuario..."
+      autocomplete="off"
+    >
+  </div>
+
+  <section class="table-container">
+
+    <div class="table-title">
+      <span>Usuarios registrados</span>
+      <span id="contador" style="color:var(--muted);font-size:12px">
+        0 usuarios
+      </span>
+    </div>
+
+    <div id="userList" class="user-list">
+      <div class="loading">Cargando usuarios...</div>
+    </div>
+
+  </section>
+
+  <div id="panelMessage" class="message"></div>
+
+</main>
+
+<!-- MODAL CONTRASEÑA TEMPORAL -->
+<div id="passwordModal" class="modal-bg hidden">
+
+  <div class="modal">
+    <h2>Contraseña temporal generada</h2>
+
+    <p>
+      Entrega esta contraseña al usuario. Se muestra aquí una sola vez.
+      Guárdala antes de cerrar esta ventana.
+    </p>
+
+    <div class="password-result" id="temporaryPassword"></div>
+
+    <div class="modal-actions">
+      <button class="btn btn-green" id="btnCopyPassword">
+        COPIAR
+      </button>
+
+      <button class="btn btn-gray" id="btnCloseModal">
+        CERRAR
+      </button>
+    </div>
+
+    <div id="copyMessage" class="message"></div>
+  </div>
+
+</div>
+
+<script>
+/* =====================================
+   CONFIGURACIÓN
+===================================== */
+
+// REEMPLAZA ESTA DIRECCIÓN POR LA URL
+// COMPLETA DE TU NUEVO WORKER.
+
+const API_URL = "https://lin-usuarios-api.TU-DOMINIO.workers.dev";
+
+/* =====================================
+   ELEMENTOS
+===================================== */
+
+const $ = id => document.getElementById(id);
+
+let usuarios = [];
+let passwordTemporalActual = "";
+
+/* =====================================
+   MENSAJES
+===================================== */
+
+function mostrarMensaje(elemento, texto, tipo = "error") {
+  elemento.textContent = texto;
+  elemento.className = "message " + tipo;
+}
+
+function ocultarMensaje(elemento) {
+  elemento.textContent = "";
+  elemento.className = "message";
+}
+
+function escapar(texto) {
+  return String(texto ?? "").replace(/[&<>"']/g, letra => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[letra]);
+}
+
+function fechaLegible(fecha) {
+  if (!fecha) return "Sin registros";
+
+  const date = new Date(fecha);
+
+  if (isNaN(date.getTime())) return "No disponible";
+
+  return date.toLocaleString("es-AR", {
+    dateStyle: "short",
+    timeStyle: "short"
+  });
+}
+
+/* =====================================
+   COMUNICACIÓN CON EL WORKER
+===================================== */
+
+async function api(ruta, opciones = {}) {
+  const password = sessionStorage.getItem("lin_users_admin_password");
+
+  const headers = {
+    ...(opciones.headers || {})
+  };
+
+  if (password) {
+    headers["X-Admin-Password"] = password;
+  }
+
+  if (opciones.body) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  let response;
+
+  try {
+    response = await fetch(API_URL + ruta, {
+      ...opciones,
+      headers
+    });
+  } catch {
+    throw new Error("No se pudo conectar con el servidor. Comprueba la URL del Worker.");
+  }
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("El servidor devolvió una respuesta inválida.");
+  }
+
+  if (!response.ok || !data.ok) {
+    throw new Error(data.error || "Ha ocurrido un error.");
+  }
+
+  return data;
+}
+
+/* =====================================
+   INICIAR SESIÓN ADMINISTRATIVA
+===================================== */
+
+$("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const password = $("adminPassword").value.trim();
+
+  if (!password) return;
+
+  const boton = $("btnLogin");
+
+  boton.disabled = true;
+  boton.textContent = "VERIFICANDO...";
+
+  ocultarMensaje($("loginMessage"));
+
+  try {
+    sessionStorage.setItem("lin_users_admin_password", password);
+
+    // Verifica la contraseña intentando consultar usuarios.
+    await api("/api/admin/users");
+
+    $("loginSection").classList.add("hidden");
+    $("panelSection").classList.remove("hidden");
+    $("btnLogout").classList.remove("hidden");
+
+    $("adminPassword").value = "";
+
+    await cargarUsuarios();
+
+  } catch (error) {
+    sessionStorage.removeItem("lin_users_admin_password");
+
+    mostrarMensaje(
+      $("loginMessage"),
+      error.message
+    );
+
+  } finally {
+    boton.disabled = false;
+    boton.textContent = "ENTRAR AL PANEL";
+  }
+});
+
+/* =====================================
+   CERRAR SESIÓN ADMINISTRATIVA
+===================================== */
+
+$("btnLogout").addEventListener("click", () => {
+  sessionStorage.removeItem("lin_users_admin_password");
+
+  usuarios = [];
+
+  $("panelSection").classList.add("hidden");
+  $("btnLogout").classList.add("hidden");
+  $("loginSection").classList.remove("hidden");
+
+  $("adminPassword").value = "";
+  $("userList").innerHTML = "";
+});
+
+/* =====================================
+   CARGAR USUARIOS
+===================================== */
+
+async function cargarUsuarios() {
+  $("userList").innerHTML =
+    '<div class="loading">Cargando usuarios...</div>';
+
+  ocultarMensaje($("panelMessage"));
+
+  try {
+    const data = await api("/api/admin/users");
+
+    usuarios = data.users || [];
+
+    actualizarEstadisticas();
+    mostrarUsuarios();
+
+  } catch (error) {
+    $("userList").innerHTML =
+      '<div class="empty">No se pudieron cargar los usuarios.</div>';
+
+    mostrarMensaje($("panelMessage"), error.message);
+
+    if (
+      error.message.toLowerCase().includes("contraseña administrativa")
+    ) {
+      sessionStorage.removeItem("lin_users_admin_password");
+
+      $("panelSection").classList.add("hidden");
+      $("btnLogout").classList.add("hidden");
+      $("loginSection").classList.remove("hidden");
+    }
+  }
+}
+
+/* =====================================
+   ESTADÍSTICAS
+===================================== */
+
+function actualizarEstadisticas() {
+  const bloqueados = usuarios.filter(user => user.blocked).length;
+  const activos = usuarios.length - bloqueados;
+
+  $("totalUsuarios").textContent = usuarios.length;
+  $("totalActivos").textContent = activos;
+  $("totalBloqueados").textContent = bloqueados;
+}
+
+/* =====================================
+   MOSTRAR USUARIOS
+===================================== */
+
+function mostrarUsuarios() {
+  const busqueda = $("buscarUsuario").value
+    .trim()
+    .toLowerCase();
+
+  const filtrados = usuarios.filter(user =>
+    String(user.username).toLowerCase().includes(busqueda)
+  );
+
+  $("contador").textContent =
+    filtrados.length + (filtrados.length === 1 ? " usuario" : " usuarios");
+
+  if (!filtrados.length) {
+    $("userList").innerHTML =
+      '<div class="empty">No se encontraron usuarios.</div>';
+    return;
+  }
+
+  $("userList").innerHTML = filtrados.map(user => {
+    const bloqueado = Boolean(user.blocked);
+
+    return `
+      <article class="user-card">
+
+        <div class="user-info">
+
+          <div class="username">
+            👤 ${escapar(user.username)}
+          </div>
+
+          <div class="user-date">
+            Registro: ${escapar(fechaLegible(user.createdAt))}
+            <br>
+            Último acceso: ${escapar(fechaLegible(user.lastLoginAt))}
+          </div>
+
+          <span class="status ${bloqueado ? "blocked" : "active"}">
+            ${bloqueado ? "BLOQUEADO" : "ACTIVO"}
+          </span>
+
+        </div>
+
+        <div class="user-actions">
+
+          <button
+            class="btn btn-yellow btn-small"
+            data-action="reset"
+            data-user="${escapar(user.username)}">
+            RESTABLECER
+          </button>
+
+          <button
+            class="btn ${bloqueado ? "btn-green" : "btn-red"} btn-small"
+            data-action="${bloqueado ? "unblock" : "block"}"
+            data-user="${escapar(user.username)}">
+            ${bloqueado ? "DESBLOQUEAR" : "BLOQUEAR"}
+          </button>
+
+        </div>
+
+      </article>
+    `;
+  }).join("");
+}
+
+/* =====================================
+   BUSCADOR
+===================================== */
+
+$("buscarUsuario").addEventListener("input", mostrarUsuarios);
+
+/* =====================================
+   ACCIONES DE USUARIO
+===================================== */
+
+$("userList").addEventListener("click", async event => {
+  const boton = event.target.closest("button[data-action]");
+
+  if (!boton) return;
+
+  const accion = boton.dataset.action;
+  const username = boton.dataset.user;
+
+  if (!username) return;
+
+  if (accion === "reset") {
+    await restablecerPassword(username, boton);
+  }
+
+  if (accion === "block") {
+    await cambiarBloqueo(username, true, boton);
+  }
+
+  if (accion === "unblock") {
+    await cambiarBloqueo(username, false, boton);
+  }
+});
+
+/* =====================================
+   RESTABLECER CONTRASEÑA
+===================================== */
+
+async function restablecerPassword(username, boton) {
+  const confirmar = confirm(
+    "¿Quieres generar una nueva contraseña para " + username + "?\n\nLa contraseña anterior dejará de funcionar."
+  );
+
+  if (!confirmar) return;
+
+  boton.disabled = true;
+  boton.textContent = "GENERANDO...";
+
+  try {
+    const data = await api(
+      "/api/admin/users/" + encodeURIComponent(username) + "/reset",
+      {
+        method: "POST",
+        body: JSON.stringify({})
+      }
+    );
+
+    passwordTemporalActual = data.temporaryPassword;
+
+    if (!passwordTemporalActual) {
+      throw new Error("El servidor no devolvió la contraseña temporal.");
+    }
+
+    $("temporaryPassword").textContent = passwordTemporalActual;
+    $("passwordModal").classList.remove("hidden");
+
+    await cargarUsuarios();
+
+  } catch (error) {
+    mostrarMensaje($("panelMessage"), error.message);
+  } finally {
+    boton.disabled = false;
+    boton.textContent = "RESTABLECER";
+  }
+}
+
+/* =====================================
+   BLOQUEAR / DESBLOQUEAR
+===================================== */
+
+async function cambiarBloqueo(username, bloquear, boton) {
+  const accion = bloquear ? "bloquear" : "desbloquear";
+
+  if (!confirm("¿Quieres " + accion + " la cuenta de " + username + "?")) {
+    return;
+  }
+
+  boton.disabled = true;
+
+  try {
+    await api(
+      "/api/admin/users/" +
+      encodeURIComponent(username) +
+      (bloquear ? "/block" : "/unblock"),
+      {
+        method: "POST",
+        body: JSON.stringify({})
+      }
+    );
+
+    await cargarUsuarios();
+
+    mostrarMensaje(
+      $("panelMessage"),
+      bloquear
+        ? "La cuenta fue bloqueada correctamente."
+        : "La cuenta fue desbloqueada correctamente.",
+      "success"
+    );
+
+  } catch (error) {
+    mostrarMensaje($("panelMessage"), error.message);
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+/* =====================================
+   COPIAR CONTRASEÑA TEMPORAL
+===================================== */
+
+$("btnCopyPassword").addEventListener("click", async () => {
+  if (!passwordTemporalActual) return;
+
+  try {
+    await navigator.clipboard.writeText(passwordTemporalActual);
+
+    mostrarMensaje(
+      $("copyMessage"),
+      "Contraseña copiada correctamente.",
+      "success"
+    );
+
+  } catch {
+    mostrarMensaje(
+      $("copyMessage"),
+      "No se pudo copiar automáticamente. Mantén presionada la contraseña para copiarla."
+    );
+  }
+});
+
+/* =====================================
+   CERRAR MODAL
+===================================== */
+
+function cerrarModalPassword() {
+  $("passwordModal").classList.add("hidden");
+  $("temporaryPassword").textContent = "";
+  passwordTemporalActual = "";
+  ocultarMensaje($("copyMessage"));
+}
+
+$("btnCloseModal").addEventListener("click", cerrarModalPassword);
+
+/* =====================================
+   ACTUALIZAR
+===================================== */
+
+$("btnActualizar").addEventListener("click", cargarUsuarios);
+
+/* =====================================
+   RESTAURAR SESIÓN DEL ADMIN
+===================================== */
+
+async function iniciarPanel() {
+  const password = sessionStorage.getItem("lin_users_admin_password");
+
+  if (!password) return;
+
+  try {
+    await api("/api/admin/users");
+
+    $("loginSection").classList.add("hidden");
+    $("panelSection").classList.remove("hidden");
+    $("btnLogou
