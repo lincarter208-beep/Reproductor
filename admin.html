@@ -44,6 +44,7 @@ button{border:0;border-radius:10px;padding:12px 15px;font:700 14px system-ui;cur
 <div><label for="mode">Modo de reproducción</label><select id="mode"></select></div>
 </div>
 <label for="title">Título</label><input id="title" required placeholder="Nombre de la película o serie">
+<label style="display:flex;align-items:center;gap:10px;margin-top:14px"><input id="featured" type="checkbox" style="width:20px;min-height:20px;accent-color:#ed2638"><span><strong>Destacar en el banner principal</strong><small style="display:block;color:#9ba7b8">Si lo marcas, esta película o serie podrá aparecer en los banners de L!N MOVIES.</small></span></label>
 <label for="tmdbId">ID de TMDB (opcional)</label><input id="tmdbId" inputmode="numeric" placeholder="Ej. 1301421">
 <div id="urlWrap"><label for="mediaUrl">URL del reproductor</label><input id="mediaUrl" type="url" placeholder="https://..."></div>
 <div id="commandWrap" class="hidden"><label for="command">Comando de AppCreator24</label><input id="command" placeholder="go:s45"></div>
@@ -115,13 +116,14 @@ function renderItems(){
  });
 }
 function resetForm(){
- editingId=null;$("contentForm").reset();$("type").value="movie";modes();
+ editingId=null;$("contentForm").reset();$("featured").checked=false;$("type").value="movie";modes();
  $("formTitle").textContent="Agregar contenido";$("saveBtn").textContent="Guardar contenido";
  $("cancelEdit").classList.add("hidden");setMsg("formMsg","");
 }
 function editItem(item){
  editingId=item.adminId;$("type").value=item.type;modes();$("mode").value=item.modo;fields();
  $("title").value=item.title||"";$("tmdbId").value=item.id??"";
+ $("featured").checked=item.destacado===true;
  $("mediaUrl").value=item.url||"";$("command").value=item.command||"";
  $("season").value=item.se||1;$("episode").value=item.ep||1;
  $("formTitle").textContent="Editar contenido";$("saveBtn").textContent="Guardar cambios";
@@ -131,7 +133,7 @@ $("cancelEdit").onclick=resetForm;
 $("contentForm").addEventListener("submit",async e=>{
  e.preventDefault();const type=$("type").value,modo=$("mode").value;
  const rawId=$("tmdbId").value.trim();
- const item={type,modo,title:$("title").value.trim()};
+ const item={type,modo,title:$("title").value.trim(),destacado:$("featured").checked};
  if(rawId)item.id=Number(rawId);
  if(type==="movie")item.url=$("mediaUrl").value.trim();
  else {item.command=$("command").value.trim();item.se=Number($("season").value)||1;item.ep=Number($("episode").value)||1;}
