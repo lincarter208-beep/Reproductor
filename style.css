@@ -146,3 +146,32 @@ main{max-width:1100px;margin:auto;padding-bottom:40px}.search-area{padding:12px 
 .menu-item span{
   color:#fff;
 }
+
+#btnActualizarContenido {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px 18px;
+  margin: 12px 0;
+  background: #181f2b;
+  color: #fff;
+  border: 1px solid #303b4d;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+#btnActualizarContenido:active {
+  transform: scale(.97);
+  background: #ed2638;
+}
+
+#btnActualizarContenido:disabled {
+  opacity: .7;
+  cursor: wait;
+}
