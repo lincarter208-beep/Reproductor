@@ -1,0 +1,731 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080a10">
+<title>L!N MOVIES - SERIES</title>
+
+<link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css">
+
+<style>
+*{box-sizing:border-box}
+
+html,body{
+ margin:0;
+ min-height:100%;
+ background:#080a10;
+ color:#fff;
+ font-family:Arial,sans-serif;
+}
+
+body{overflow-x:hidden}
+
+:root{
+ --rojo:#ed2638;
+ --panel:#111722;
+ --borde:#252d3a;
+}
+
+header{
+ height:55px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:0 18px;
+ background:#0b0e15;
+ border-bottom:1px solid var(--borde);
+}
+
+.logo{
+ font-size:21px;
+ font-weight:900;
+ letter-spacing:1px;
+}
+
+.logo span{color:var(--rojo)}
+
+.estado{
+ font-size:11px;
+ color:#8993a3;
+}
+
+.contenedor{
+ width:100%;
+ max-width:1400px;
+ margin:auto;
+ padding:14px;
+}
+
+.nombre-serie{
+ font-size:19px;
+ font-weight:bold;
+ margin:4px 0 13px;
+}
+
+.reproductor{
+ width:100%;
+ aspect-ratio:16/9;
+ background:#000;
+ border:1px solid #252d3a;
+ border-radius:9px;
+ overflow:hidden;
+ position:relative;
+}
+
+.reproductor video{
+ width:100%;
+ height:100%;
+ display:block;
+ object-fit:contain;
+ background:#000;
+}
+
+.plyr{
+ height:100%;
+ --plyr-color-main:#ed2638;
+}
+
+.plyr--video{background:#000}
+
+.plyr__controls{
+ background:linear-gradient(transparent,rgba(0,0,0,.95))!important;
+}
+
+.plyr__control--overlaid{background:#ed2638!important}
+
+.plyr--full-ui input[type=range]{color:#ed2638!important}
+
+.plyr__menu__container{
+ background:#111722!important;
+ border:1px solid #303b4c;
+ color:white!important;
+}
+
+.info-repro{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+ padding:13px 2px;
+ flex-wrap:wrap;
+}
+
+.info-repro strong{font-size:15px}
+
+.info-repro span{
+ color:#a1aaba;
+ font-size:13px;
+}
+
+.controles{
+ display:flex;
+ gap:9px;
+ margin-bottom:15px;
+}
+
+.boton{
+ border:0;
+ border-radius:7px;
+ padding:11px 17px;
+ color:white;
+ background:#222b39;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+.boton.rojo{background:var(--rojo)}
+
+.boton:disabled{
+ opacity:.35;
+ cursor:not-allowed;
+}
+
+.panel{
+ background:var(--panel);
+ border:1px solid var(--borde);
+ border-radius:10px;
+ padding:14px;
+}
+
+.panel-titulo{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ margin-bottom:12px;
+}
+
+.panel-titulo strong{font-size:15px}
+
+.panel-titulo small{color:#8993a3}
+
+.temporadas{
+ display:flex;
+ gap:9px;
+ overflow-x:auto;
+ padding-bottom:10px;
+}
+
+.temporada{
+ flex:0 0 auto;
+ border:1px solid #343e4e;
+ background:#1a2230;
+ color:#ddd;
+ border-radius:6px;
+ padding:10px 17px;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+.temporada.activa{
+ background:var(--rojo);
+ border-color:var(--rojo);
+ color:white;
+}
+
+.capitulos{
+ display:grid;
+ grid-template-columns:repeat(auto-fill,minmax(65px,1fr));
+ gap:9px;
+}
+
+.capitulo{
+ min-height:48px;
+ border:1px solid #303a49;
+ background:#1b2432;
+ color:#fff;
+ border-radius:6px;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+.capitulo.activo{
+ background:var(--rojo);
+ border-color:var(--rojo);
+}
+
+.capitulo:hover,.boton:hover{filter:brightness(1.15)}
+
+.mensaje{
+ background:var(--panel);
+ border:1px solid var(--borde);
+ padding:22px;
+ border-radius:9px;
+ text-align:center;
+ color:#a1aaba;
+ line-height:1.6;
+}
+
+.mensaje strong{
+ display:block;
+ color:white;
+ margin-bottom:7px;
+}
+
+.pie{
+ text-align:center;
+ color:#657080;
+ font-size:11px;
+ padding:20px 0 8px;
+}
+
+@media(max-width:650px){
+ header{height:48px}
+ .contenedor{padding:9px}
+ .panel{padding:11px}
+ .boton{padding:10px 12px;font-size:12px}
+ .capitulos{grid-template-columns:repeat(auto-fill,minmax(55px,1fr))}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">L!N <span>MOVIES</span></div>
+ <div class="estado">SERIES PLAYER</div>
+</header>
+
+<main class="contenedor">
+
+ <div class="nombre-serie" id="nombreSerie">
+  Cargando serie...
+ </div>
+
+ <div class="reproductor">
+  <video id="player" playsinline controls preload="metadata"></video>
+ </div>
+
+ <div class="info-repro">
+  <strong id="tituloCapitulo">Ningún capítulo seleccionado</strong>
+  <span id="estadoVideo">Reproductor preparado</span>
+ </div>
+
+ <div class="controles">
+  <button class="boton" id="anterior" disabled>◀ Anterior</button>
+  <button class="boton rojo" id="siguiente" disabled>Siguiente ▶</button>
+ </div>
+
+ <section class="panel">
+
+  <div class="panel-titulo">
+   <strong>TEMPORADAS</strong>
+   <small id="cantidadTemporadas">0 temporadas</small>
+  </div>
+
+  <div class="temporadas" id="temporadas"></div>
+
+  <div class="panel-titulo" style="margin-top:12px">
+   <strong>CAPÍTULOS</strong>
+   <small id="cantidadCapitulos">0 capítulos</small>
+  </div>
+
+  <div class="capitulos" id="capitulos"></div>
+
+ </section>
+
+ <div class="pie">L!N MOVIES · REPRODUCTOR DE SERIES MP4</div>
+
+</main>
+
+<script src="https://cdn.plyr.io/3.7.8/plyr.js"></script>
+
+<script>
+/* ===================================
+   RECEPCIÓN DE DATOS DE L!N MOVIES
+=================================== */
+
+const CLAVE_SERIE = "LIN_SERIE_ACTUAL";
+
+let datosSerie = null;
+let TEMPORADAS = [];
+
+function recibirSerie(){
+
+ try{
+
+  const guardado = localStorage.getItem(CLAVE_SERIE);
+
+  if(!guardado)return null;
+
+  return JSON.parse(guardado);
+
+ }catch(error){
+
+  console.error("Error leyendo la serie:",error);
+  return null;
+
+ }
+
+}
+
+/* ===================================
+   NORMALIZAR TEMPORADAS Y CAPÍTULOS
+=================================== */
+
+function normalizarTemporadas(datos){
+
+ if(!datos || !Array.isArray(datos.temporadas)){
+  return [];
+ }
+
+ return datos.temporadas.map((temporada,index)=>{
+
+  let capitulos = Array.isArray(temporada.capitulos)
+   ? temporada.capitulos
+   : [];
+
+  capitulos = capitulos.map((capitulo,i)=>{
+
+   if(typeof capitulo === "string"){
+    return {
+     numero:i+1,
+     url:capitulo
+    };
+   }
+
+   return {
+    numero:Number(capitulo.numero)||i+1,
+    url:capitulo.url||capitulo.enlace||""
+   };
+
+  }).filter(c=>c.url);
+
+  return {
+   numero:Number(temporada.numero)||index+1,
+   capitulos:capitulos
+  };
+
+ }).filter(t=>t.capitulos.length);
+
+}
+
+/* ===================================
+   REPRODUCTOR
+=================================== */
+
+const $ = id => document.getElementById(id);
+
+const video = $("player");
+
+const player = new Plyr(video,{
+ controls:[
+  "play-large",
+  "rewind",
+  "play",
+  "fast-forward",
+  "progress",
+  "current-time",
+  "duration",
+  "mute",
+  "volume",
+  "settings",
+  "fullscreen"
+ ],
+ settings:["speed"],
+ keyboard:{focused:true,global:false}
+});
+
+let temporadaActual = 1;
+let capituloActual = 1;
+let reproduccionSolicitada = 0;
+
+function obtenerTemporada(numero){
+
+ return TEMPORADAS.find(t=>t.numero===numero);
+
+}
+
+/* ===================================
+   MOSTRAR TEMPORADAS
+=================================== */
+
+function crearTemporadas(){
+
+ const contenedor=$("temporadas");
+ contenedor.innerHTML="";
+
+ TEMPORADAS.forEach(t=>{
+
+  const boton=document.createElement("button");
+
+  boton.className="temporada";
+  boton.textContent="Temporada "+t.numero;
+
+  if(t.numero===temporadaActual){
+   boton.classList.add("activa");
+  }
+
+  boton.onclick=()=>cambiarTemporada(t.numero);
+
+  contenedor.appendChild(boton);
+
+ });
+
+ $("cantidadTemporadas").textContent=
+  TEMPORADAS.length+" temporadas";
+
+}
+
+/* ===================================
+   MOSTRAR CAPÍTULOS
+=================================== */
+
+function crearCapitulos(){
+
+ const temporada=obtenerTemporada(temporadaActual);
+ const contenedor=$("capitulos");
+
+ contenedor.innerHTML="";
+
+ if(!temporada)return;
+
+ temporada.capitulos.forEach((capitulo,index)=>{
+
+  const boton=document.createElement("button");
+
+  boton.className="capitulo";
+  boton.textContent=String(capitulo.numero).padStart(2,"0");
+
+  if(capitulo.numero===capituloActual){
+   boton.classList.add("activo");
+  }
+
+  boton.onclick=()=>reproducirCapitulo(capitulo.numero);
+
+  contenedor.appendChild(boton);
+
+ });
+
+ $("cantidadCapitulos").textContent=
+  temporada.capitulos.length+" capítulos";
+
+}
+
+/* ===================================
+   CONTROLES ANTERIOR Y SIGUIENTE
+=================================== */
+
+function actualizarControles(){
+
+ const indice=TEMPORADAS.findIndex(
+  t=>t.numero===temporadaActual
+ );
+
+ const temporada=obtenerTemporada(temporadaActual);
+
+ if(!temporada)return;
+
+ $("anterior").disabled=
+  indice===0&&capituloActual===temporada.capitulos[0].numero;
+
+ $("siguiente").disabled=
+  indice===TEMPORADAS.length-1&&
+  capituloActual===temporada.capitulos[temporada.capitulos.length-1].numero;
+
+}
+
+/* ===================================
+   REPRODUCIR CAPÍTULO
+=================================== */
+
+function reproducirCapitulo(numero){
+
+ const temporada=obtenerTemporada(temporadaActual);
+
+ if(!temporada)return;
+
+ const capitulo=temporada.capitulos.find(
+  c=>c.numero===numero
+ );
+
+ if(!capitulo || !capitulo.url){
+
+  $("estadoVideo").textContent="URL no configurada";
+  return;
+
+ }
+
+ capituloActual=numero;
+
+ const solicitud=++reproduccionSolicitada;
+
+ $("tituloCapitulo").textContent=
+  "Temporada "+temporadaActual+" · Capítulo "+numero;
+
+ $("estadoVideo").textContent="Cargando capítulo...";
+
+ crearTemporadas();
+ crearCapitulos();
+ actualizarControles();
+
+ player.source={
+  type:"video",
+  title:"Temporada "+temporadaActual+" · Capítulo "+numero,
+  sources:[
+   {
+    src:capitulo.url,
+    type:"video/mp4"
+   }
+  ]
+ };
+
+ player.once("ready",()=>{
+
+  if(solicitud!==reproduccionSolicitada)return;
+
+  player.play().then(()=>{
+
+   if(solicitud===reproduccionSolicitada){
+    $("estadoVideo").textContent="Reproduciendo";
+   }
+
+  }).catch(()=>{
+
+   if(solicitud===reproduccionSolicitada){
+    $("estadoVideo").textContent=
+     "Pulsa reproducir para comenzar";
+   }
+
+  });
+
+ });
+
+}
+
+/* ===================================
+   CAMBIAR TEMPORADA
+=================================== */
+
+function cambiarTemporada(numero){
+
+ temporadaActual=numero;
+
+ const temporada=obtenerTemporada(numero);
+
+ if(!temporada || !temporada.capitulos.length)return;
+
+ crearTemporadas();
+ crearCapitulos();
+ actualizarControles();
+
+ reproducirCapitulo(temporada.capitulos[0].numero);
+
+}
+
+/* ===================================
+   CAPÍTULO ANTERIOR
+=================================== */
+
+function capituloAnterior(){
+
+ const temporada=obtenerTemporada(temporadaActual);
+
+ const indice=temporada.capitulos.findIndex(
+  c=>c.numero===capituloActual
+ );
+
+ if(indice>0){
+
+  reproducirCapitulo(temporada.capitulos[indice-1].numero);
+  return;
+
+ }
+
+ const indiceTemporada=TEMPORADAS.findIndex(
+  t=>t.numero===temporadaActual
+ );
+
+ if(indiceTemporada>0){
+
+  const anterior=TEMPORADAS[indiceTemporada-1];
+
+  temporadaActual=anterior.numero;
+
+  reproducirCapitulo(
+   anterior.capitulos[anterior.capitulos.length-1].numero
+  );
+
+ }
+
+}
+
+/* ===================================
+   CAPÍTULO SIGUIENTE
+=================================== */
+
+function capituloSiguiente(){
+
+ const temporada=obtenerTemporada(temporadaActual);
+
+ const indice=temporada.capitulos.findIndex(
+  c=>c.numero===capituloActual
+ );
+
+ if(indice<temporada.capitulos.length-1){
+
+  reproducirCapitulo(temporada.capitulos[indice+1].numero);
+  return;
+
+ }
+
+ const indiceTemporada=TEMPORADAS.findIndex(
+  t=>t.numero===temporadaActual
+ );
+
+ if(indiceTemporada<TEMPORADAS.length-1){
+
+  const siguiente=TEMPORADAS[indiceTemporada+1];
+
+  temporadaActual=siguiente.numero;
+
+  reproducirCapitulo(siguiente.capitulos[0].numero);
+
+ }
+
+}
+
+/* ===================================
+   EVENTOS
+=================================== */
+
+$("anterior").onclick=capituloAnterior;
+$("siguiente").onclick=capituloSiguiente;
+
+video.addEventListener("ended",capituloSiguiente);
+
+video.addEventListener("playing",()=>{
+ $("estadoVideo").textContent="Reproduciendo";
+});
+
+video.addEventListener("waiting",()=>{
+ $("estadoVideo").textContent="Cargando video...";
+});
+
+video.addEventListener("error",()=>{
+ $("estadoVideo").textContent="Error al cargar el MP4";
+});
+
+/* ===================================
+   INICIAR SERIE
+=================================== */
+
+function iniciar(){
+
+ datosSerie=recibirSerie();
+
+ if(!datosSerie){
+
+  $("nombreSerie").textContent="Serie no recibida";
+
+  $("estadoVideo").textContent="No hay datos";
+
+  document.querySelector(".panel").innerHTML=`
+   <div class="mensaje">
+    <strong>No se encontró ninguna serie</strong>
+    Abre esta página desde el botón VER SERIE de L!N MOVIES.
+   </div>
+  `;
+
+  return;
+
+ }
+
+ $("nombreSerie").textContent=
+  datosSerie.title||datosSerie.nombre||"Serie";
+
+ TEMPORADAS=normalizarTemporadas(datosSerie);
+
+ if(!TEMPORADAS.length){
+
+  $("estadoVideo").textContent="Sin capítulos";
+
+  $("temporadas").innerHTML=`
+   <div class="mensaje">
+    No hay temporadas o capítulos guardados.
+   </div>
+  `;
+
+  return;
+
+ }
+
+ temporadaActual=TEMPORADAS[0].numero;
+
+ capituloActual=TEMPORADAS[0].capitulos[0].numero;
+
+ crearTemporadas();
+ crearCapitulos();
+ actualizarControles();
+
+ reproducirCapitulo(capituloActual);
+
+}
+
+iniciar();
+
+</script>
+
+</body>
+</html>
