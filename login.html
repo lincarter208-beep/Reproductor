@@ -9,272 +9,258 @@
 
 <style>
 :root {
-  --bg: #080a10;
-  --panel: #111722;
-  --panel2: #171f2c;
-  --red: #ed2638;
-  --green: #16c76b;
-  --text: #ffffff;
-  --muted: #8993a4;
+  --bg:#080a10;
+  --panel:#111722;
+  --red:#ed2638;
+  --green:#16c76b;
+  --muted:#8993a4;
 }
 
 * {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  font-family: Arial, sans-serif;
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+  font-family:Arial,sans-serif;
 }
 
 body {
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height:100vh;
+  min-height:100dvh;
   background:
-    radial-gradient(ellipse at 50% -10%, #ed26382b, transparent 48%),
+    radial-gradient(ellipse at 50% -10%,#ed26382b,transparent 48%),
     var(--bg);
-  color: var(--text);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 25px 18px;
+  color:#fff;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:22px 18px;
 }
 
 .container {
-  width: 100%;
-  max-width: 430px;
-  margin: auto;
+  width:100%;
+  max-width:430px;
+  margin:auto;
 }
 
 .logo {
-  text-align: center;
-  margin-bottom: 28px;
+  text-align:center;
+  margin-bottom:28px;
 }
 
 .logo-icon {
-  width: 68px;
-  height: 68px;
-  border-radius: 21px;
-  margin: 0 auto 15px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(145deg, #fa3348, #a90d25);
-  box-shadow: 0 9px 30px #ed26384a;
-  font-size: 29px;
-  font-weight: 900;
+  width:68px;
+  height:68px;
+  border-radius:21px;
+  margin:0 auto 15px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:linear-gradient(145deg,#fa3348,#a90d25);
+  box-shadow:0 9px 30px #ed26384a;
+  font-size:29px;
+  font-weight:900;
 }
 
 .logo h1 {
-  font-size: 34px;
-  font-weight: 900;
-  letter-spacing: -1.5px;
+  font-size:34px;
+  font-weight:900;
+  letter-spacing:-1.5px;
 }
 
 .logo h1 span {
-  color: var(--red);
+  color:var(--red);
 }
 
 .logo p {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 13px;
-  letter-spacing: .4px;
+  margin-top:8px;
+  color:var(--muted);
+  font-size:12px;
+  letter-spacing:.4px;
 }
 
 .panel {
-  background: linear-gradient(160deg, #151e2b, #0e141e);
-  border: 1px solid #293445;
-  border-radius: 20px;
-  padding: 23px;
-  box-shadow: 0 20px 60px #0008;
+  background:linear-gradient(160deg,#151e2b,#0e141e);
+  border:1px solid #293445;
+  border-radius:20px;
+  padding:23px;
+  box-shadow:0 20px 60px #0008;
 }
 
 .tabs {
-  display: flex;
-  gap: 5px;
-  background: #080d15;
-  border: 1px solid #202a38;
-  border-radius: 12px;
-  padding: 5px;
-  margin-bottom: 26px;
+  display:flex;
+  gap:5px;
+  background:#080d15;
+  border:1px solid #202a38;
+  border-radius:12px;
+  padding:5px;
+  margin-bottom:26px;
 }
 
 .tab {
-  flex: 1;
-  border: none;
-  border-radius: 9px;
-  padding: 13px 5px;
-  color: #8993a4;
-  background: transparent;
-  font-size: 12px;
-  font-weight: 900;
-  cursor: pointer;
+  flex:1;
+  border:none;
+  border-radius:9px;
+  padding:13px 5px;
+  color:#8993a4;
+  background:transparent;
+  font-size:12px;
+  font-weight:900;
+  cursor:pointer;
 }
 
 .tab.active {
-  color: white;
-  background: var(--red);
-  box-shadow: 0 4px 14px #ed26383b;
+  color:white;
+  background:var(--red);
+  box-shadow:0 4px 14px #ed26383b;
 }
 
 .form {
-  display: none;
+  display:none;
 }
 
 .form.active {
-  display: block;
+  display:block;
 }
 
 .form h2 {
-  font-size: 23px;
-  margin-bottom: 8px;
+  font-size:23px;
+  margin-bottom:8px;
 }
 
 .subtitle {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-  margin-bottom: 24px;
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.5;
+  margin-bottom:24px;
 }
 
 .field {
-  margin-bottom: 17px;
+  margin-bottom:17px;
 }
 
 .field label {
-  display: block;
-  font-size: 12px;
-  font-weight: bold;
-  color: #cbd2df;
-  margin-bottom: 9px;
+  display:block;
+  font-size:12px;
+  font-weight:bold;
+  color:#cbd2df;
+  margin-bottom:9px;
 }
 
 .field input {
-  width: 100%;
-  height: 50px;
-  padding: 0 15px;
-  background: #080d15;
-  border: 1px solid #2a3545;
-  border-radius: 10px;
-  color: white;
-  outline: none;
-  font-size: 14px;
-  transition: .2s;
+  width:100%;
+  height:50px;
+  padding:0 15px;
+  background:#080d15;
+  border:1px solid #2a3545;
+  border-radius:10px;
+  color:white;
+  outline:none;
+  font-size:14px;
 }
 
 .field input:focus {
-  border-color: var(--red);
-  box-shadow: 0 0 0 3px #ed26381b;
+  border-color:var(--red);
+  box-shadow:0 0 0 3px #ed26381b;
 }
 
 .field input::placeholder {
-  color: #657184;
+  color:#657184;
 }
 
 .submit {
-  width: 100%;
-  min-height: 50px;
-  border: none;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #f02c42, #c8142c);
-  color: white;
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: .5px;
-  cursor: pointer;
-  margin-top: 7px;
-  transition: .2s;
+  width:100%;
+  min-height:50px;
+  border:none;
+  border-radius:10px;
+  background:linear-gradient(135deg,#f02c42,#c8142c);
+  color:white;
+  font-size:13px;
+  font-weight:900;
+  letter-spacing:.5px;
+  cursor:pointer;
+  margin-top:7px;
 }
 
 .submit:disabled {
-  opacity: .55;
-  cursor: wait;
-}
-
-.submit:active,
-.extra-btn:active {
-  transform: scale(.98);
+  opacity:.55;
+  cursor:wait;
 }
 
 .enter-btn {
-  display: none;
-  width: 100%;
-  min-height: 54px;
-  border: none;
-  border-radius: 11px;
-  background: linear-gradient(135deg, #19df7b, #07994d);
-  color: #06170d;
-  font-size: 15px;
-  font-weight: 900;
-  letter-spacing: .7px;
-  cursor: pointer;
-  margin-top: 12px;
-  box-shadow: 0 7px 22px #16c76b35;
-}
-
-.enter-btn:active {
-  transform: scale(.98);
+  display:none;
+  width:100%;
+  min-height:54px;
+  border:none;
+  border-radius:11px;
+  background:linear-gradient(135deg,#19df7b,#07994d);
+  color:#06170d;
+  font-size:15px;
+  font-weight:900;
+  letter-spacing:.7px;
+  cursor:pointer;
+  margin-top:12px;
+  box-shadow:0 7px 22px #16c76b35;
 }
 
 .message {
-  display: none;
-  padding: 12px;
-  border-radius: 9px;
-  font-size: 13px;
-  line-height: 1.5;
-  margin-bottom: 16px;
+  display:none;
+  padding:12px;
+  border-radius:9px;
+  font-size:13px;
+  line-height:1.5;
+  margin-bottom:16px;
 }
 
 .message.error {
-  display: block;
-  color: #ff9da6;
-  background: #39151b;
-  border: 1px solid #762630;
+  display:block;
+  color:#ff9da6;
+  background:#39151b;
+  border:1px solid #762630;
 }
 
 .message.success {
-  display: block;
-  color: #8de0ae;
-  background: #123323;
-  border: 1px solid #246642;
+  display:block;
+  color:#8de0ae;
+  background:#123323;
+  border:1px solid #246642;
 }
 
 .extra {
-  margin-top: 20px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  margin-top:20px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
 }
 
 .extra-btn {
-  min-height: 47px;
-  border-radius: 10px;
-  border: 1px solid #303d4f;
-  background: #182230;
-  color: #e7ebf2;
-  font-size: 11px;
-  font-weight: 900;
-  cursor: pointer;
+  min-height:47px;
+  border-radius:10px;
+  border:1px solid #303d4f;
+  background:#182230;
+  color:#e7ebf2;
+  font-size:11px;
+  font-weight:900;
+  cursor:pointer;
 }
 
 .extra-btn.whatsapp {
-  background: #102d22;
-  color: #54e69a;
-  border-color: #1b6544;
+  background:#102d22;
+  color:#54e69a;
+  border-color:#1b6544;
 }
 
 .footer {
-  text-align: center;
-  margin-top: 22px;
-  color: #626e80;
-  font-size: 11px;
-  line-height: 1.7;
+  text-align:center;
+  margin-top:22px;
+  color:#626e80;
+  font-size:11px;
+  line-height:1.7;
 }
 
 .footer span {
-  color: var(--red);
-  font-weight: bold;
+  color:var(--red);
+  font-weight:bold;
 }
-
 </style>
 </head>
 
@@ -294,13 +280,12 @@ body {
       <button class="tab active" id="tabLogin" type="button">
         INICIAR SESIÓN
       </button>
-
       <button class="tab" id="tabRegister" type="button">
         REGISTRARSE
       </button>
     </div>
 
-    <!-- INICIAR SESIÓN -->
+    <!-- LOGIN -->
 
     <form class="form active" id="loginForm">
 
@@ -396,10 +381,7 @@ body {
 
     </form>
 
-    <!-- COMPARTIR Y WHATSAPP -->
-
     <div class="extra">
-
       <button class="extra-btn" id="btnCompartir" type="button">
         ↗ COMPARTIR APP
       </button>
@@ -407,7 +389,6 @@ body {
       <button class="extra-btn whatsapp" id="btnWhatsapp" type="button">
         WHATSAPP
       </button>
-
     </div>
 
   </main>
@@ -425,18 +406,13 @@ body {
    CONFIGURACIÓN
 ================================= */
 
-const API_URL = "https://lin-usuarios-api.lincarter208.workers.dev";
+const API_URL =
+  "https://lin-usuarios-api.lincarter208.workers.dev";
 
 const TOKEN_KEY = "lin_movies_user_token";
 
 const WHATSAPP_NUMBER = "5493813493632";
 
-/*
-  IMPORTANTE:
-  Este enlace es el de la página de acceso.
-  Cuando tengas el enlace público de la aplicación,
-  reemplázalo aquí para compartir la aplicación completa.
-*/
 const APP_SHARE_URL =
   "https://lincarter208-beep.github.io/Reproductor/login.html";
 
@@ -462,7 +438,7 @@ const btnEntrarApp = document.getElementById("btnEntrarApp");
    MENSAJES
 ================================= */
 
-function mostrarMensaje(elemento, texto, tipo) {
+function mostrarMensaje(elemento,texto,tipo) {
   elemento.textContent = texto;
   elemento.className = "message " + tipo;
 }
@@ -493,22 +469,37 @@ function mostrarRegistro() {
   loginForm.classList.remove("active");
 }
 
-tabLogin.addEventListener("click", mostrarLogin);
-tabRegister.addEventListener("click", mostrarRegistro);
+tabLogin.addEventListener("click",mostrarLogin);
+tabRegister.addEventListener("click",mostrarRegistro);
 
 
 /* =================================
-   MOSTRAR BOTÓN VERDE
+   RESTABLECER FORMULARIO
 ================================= */
+
+function ocultarBotonEntrar() {
+  btnLogin.style.display = "block";
+  btnEntrarApp.style.display = "none";
+  btnEntrarApp.disabled = false;
+  btnEntrarApp.textContent = "▶ ENTRAR A L!N MOVIES";
+}
 
 function mostrarBotonEntrar() {
   btnLogin.style.display = "none";
   btnEntrarApp.style.display = "block";
 }
 
-function ocultarBotonEntrar() {
-  btnLogin.style.display = "block";
-  btnEntrarApp.style.display = "none";
+function limpiarFormularioCompleto() {
+  localStorage.removeItem(TOKEN_KEY);
+
+  loginForm.reset();
+  registerForm.reset();
+
+  limpiarMensaje(loginMessage);
+  limpiarMensaje(registerMessage);
+
+  ocultarBotonEntrar();
+  mostrarLogin();
 }
 
 
@@ -516,7 +507,7 @@ function ocultarBotonEntrar() {
    INICIAR SESIÓN
 ================================= */
 
-loginForm.addEventListener("submit", async function(e) {
+loginForm.addEventListener("submit",async function(e) {
 
   e.preventDefault();
 
@@ -535,13 +526,13 @@ loginForm.addEventListener("submit", async function(e) {
   try {
 
     const response = await fetch(API_URL + "/api/login", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json"
       },
-      body: JSON.stringify({
-        username: username,
-        password: password
+      body:JSON.stringify({
+        username,
+        password
       })
     });
 
@@ -555,17 +546,17 @@ loginForm.addEventListener("submit", async function(e) {
       );
     }
 
-    localStorage.setItem(TOKEN_KEY, data.token);
+    localStorage.setItem(TOKEN_KEY,data.token);
 
     mostrarMensaje(
       loginMessage,
-      "¡Inicio de sesión correcto! Pulsa ENTRAR para abrir la aplicación.",
+      "¡Inicio de sesión correcto! Pulsa ENTRAR para continuar.",
       "success"
     );
 
     mostrarBotonEntrar();
 
-  } catch (error) {
+  } catch(error) {
 
     mostrarMensaje(
       loginMessage,
@@ -587,32 +578,29 @@ loginForm.addEventListener("submit", async function(e) {
    BOTÓN VERDE ENTRAR
 ================================= */
 
-btnEntrarApp.addEventListener("click", async function() {
+btnEntrarApp.addEventListener("click",async function() {
 
   const token = localStorage.getItem(TOKEN_KEY);
 
   if (!token) {
-
-    ocultarBotonEntrar();
-
+    limpiarFormularioCompleto();
     mostrarMensaje(
       loginMessage,
-      "Tu sesión no está disponible. Inicia sesión nuevamente.",
+      "Tu sesión ha terminado. Inicia sesión nuevamente.",
       "error"
     );
-
     return;
   }
 
   btnEntrarApp.disabled = true;
-  btnEntrarApp.textContent = "COMPROBANDO SESIÓN...";
+  btnEntrarApp.textContent = "COMPROBANDO...";
 
   try {
 
     const response = await fetch(API_URL + "/api/me", {
-      method: "GET",
-      headers: {
-        "Authorization": "Bearer " + token
+      method:"GET",
+      headers:{
+        "Authorization":"Bearer " + token
       }
     });
 
@@ -620,43 +608,36 @@ btnEntrarApp.addEventListener("click", async function() {
       throw new Error("Tu sesión ha vencido. Inicia sesión nuevamente.");
     }
 
-    /*
-      Si estamos dentro del iframe,
-      enviamos el comando a la aplicación principal.
-    */
-
     if (window.parent && window.parent !== window) {
 
       window.parent.postMessage({
-        type: "lin-enter-app",
-        command: "go:Lin",
-        token: token
-      }, "*");
+        type:"lin-enter-app",
+        command:"go:Lin",
+        token:token
+      },"*");
 
     } else {
-
-      /*
-        Si la página se abre directamente
-        dentro de un entorno compatible con AppCreator24.
-      */
 
       window.location.href = "go:Lin";
 
     }
 
-  } catch (error) {
+  } catch(error) {
+
+    localStorage.removeItem(TOKEN_KEY);
+
+    ocultarBotonEntrar();
 
     mostrarMensaje(
       loginMessage,
-      error.message || "No se pudo verificar tu sesión.",
+      error.message || "No se pudo comprobar tu sesión.",
       "error"
     );
 
+  } finally {
+
     btnEntrarApp.disabled = false;
     btnEntrarApp.textContent = "▶ ENTRAR A L!N MOVIES";
-
-    localStorage.removeItem(TOKEN_KEY);
-    ocultarBotonEntrar();
 
   }
 
@@ -667,7 +648,7 @@ btnEntrarApp.addEventListener("click", async function() {
    REGISTRARSE
 ================================= */
 
-registerForm.addEventListener("submit", async function(e) {
+registerForm.addEventListener("submit",async function(e) {
 
   e.preventDefault();
 
@@ -683,29 +664,17 @@ registerForm.addEventListener("submit", async function(e) {
   limpiarMensaje(registerMessage);
 
   if (username.length < 3) {
-    mostrarMensaje(
-      registerMessage,
-      "El usuario debe tener al menos 3 caracteres.",
-      "error"
-    );
+    mostrarMensaje(registerMessage,"El usuario debe tener al menos 3 caracteres.","error");
     return;
   }
 
   if (password.length < 8) {
-    mostrarMensaje(
-      registerMessage,
-      "La contraseña debe tener al menos 8 caracteres.",
-      "error"
-    );
+    mostrarMensaje(registerMessage,"La contraseña debe tener al menos 8 caracteres.","error");
     return;
   }
 
   if (password !== password2) {
-    mostrarMensaje(
-      registerMessage,
-      "Las contraseñas no coinciden.",
-      "error"
-    );
+    mostrarMensaje(registerMessage,"Las contraseñas no coinciden.","error");
     return;
   }
 
@@ -717,13 +686,13 @@ registerForm.addEventListener("submit", async function(e) {
   try {
 
     const response = await fetch(API_URL + "/api/register", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json"
       },
-      body: JSON.stringify({
-        username: username,
-        password: password
+      body:JSON.stringify({
+        username,
+        password
       })
     });
 
@@ -747,14 +716,11 @@ registerForm.addEventListener("submit", async function(e) {
     document.getElementById("registerPassword2").value = "";
 
     setTimeout(function() {
-
       document.getElementById("loginUsername").value = username;
-
       mostrarLogin();
+    },1300);
 
-    }, 1300);
-
-  } catch (error) {
+  } catch(error) {
 
     mostrarMensaje(
       registerMessage,
@@ -773,39 +739,32 @@ registerForm.addEventListener("submit", async function(e) {
 
 
 /* =================================
-   COMPARTIR APLICACIÓN
+   COMPARTIR
 ================================= */
 
-document.getElementById("btnCompartir").addEventListener("click", async function() {
+document.getElementById("btnCompartir").addEventListener("click",async function() {
 
   const shareData = {
-    title: "L!N MOVIES",
-    text: "¡Descubre L!N MOVIES y disfruta de tu entretenimiento!",
-    url: APP_SHARE_URL
+    title:"L!N MOVIES",
+    text:"¡Descubre L!N MOVIES y disfruta de tu entretenimiento!",
+    url:APP_SHARE_URL
   };
 
   try {
 
     if (navigator.share) {
-
       await navigator.share(shareData);
-
     } else if (navigator.clipboard && window.isSecureContext) {
-
       await navigator.clipboard.writeText(APP_SHARE_URL);
-
-      alert("¡Enlace copiado! Ya puedes compartir L!N MOVIES.");
-
+      alert("¡Enlace copiado!");
     } else {
-
-      window.prompt("Copia este enlace para compartir:", APP_SHARE_URL);
-
+      window.prompt("Copia este enlace:",APP_SHARE_URL);
     }
 
-  } catch (error) {
+  } catch(error) {
 
     if (error.name !== "AbortError") {
-      alert("No se pudo abrir el menú para compartir.");
+      alert("No se pudo compartir el enlace.");
     }
 
   }
@@ -814,10 +773,10 @@ document.getElementById("btnCompartir").addEventListener("click", async function
 
 
 /* =================================
-   CONTACTO WHATSAPP
+   WHATSAPP
 ================================= */
 
-document.getElementById("btnWhatsapp").addEventListener("click", function() {
+document.getElementById("btnWhatsapp").addEventListener("click",function() {
 
   const mensaje = encodeURIComponent(
     "Hola, necesito información sobre L!N MOVIES."
@@ -832,7 +791,22 @@ document.getElementById("btnWhatsapp").addEventListener("click", function() {
 
 
 /* =================================
-   COMPROBAR SESIÓN EXISTENTE
+   CERRAR SESIÓN DESDE LA APP
+================================= */
+
+window.addEventListener("message",function(e) {
+
+  if (e.source !== window.parent) return;
+
+  if (!e.data || e.data.type !== "lin-force-logout") return;
+
+  limpiarFormularioCompleto();
+
+});
+
+
+/* =================================
+   COMPROBAR SESIÓN AL ABRIR
 ================================= */
 
 async function checkSession() {
@@ -844,9 +818,9 @@ async function checkSession() {
   try {
 
     const response = await fetch(API_URL + "/api/me", {
-      method: "GET",
-      headers: {
-        "Authorization": "Bearer " + token
+      method:"GET",
+      headers:{
+        "Authorization":"Bearer " + token
       }
     });
 
@@ -863,46 +837,13 @@ async function checkSession() {
 
     mostrarBotonEntrar();
 
-  } catch (error) {
+  } catch(error) {
 
-    console.error("No se pudo comprobar la sesión:", error);
+    console.error("No se pudo comprobar la sesión:",error);
 
   }
 
 }
-
-
-/* =================================
-   CERRAR SESIÓN
-================================= */
-
-async function logout() {
-
-  const token = localStorage.getItem(TOKEN_KEY);
-
-  try {
-
-    if (token) {
-      await fetch(API_URL + "/api/logout", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + token
-        }
-      });
-    }
-
-  } catch (error) {
-    console.error("Error al cerrar sesión:", error);
-  }
-
-  localStorage.removeItem(TOKEN_KEY);
-
-  ocultarBotonEntrar();
-  limpiarMensaje(loginMessage);
-  mostrarLogin();
-}
-
-window.LINLogout = logout;
 
 
 /* =================================
