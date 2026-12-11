@@ -1,8 +1,7 @@
-
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080a10">
 <title>L!N MOVIES · Administrador</title>
@@ -36,6 +35,7 @@ main{width:min(760px,100%);margin:auto;padding:18px 14px 50px}
 h1{font-size:22px;margin:8px 0 5px}
 h2{font-size:17px;margin:0 0 14px}
 h3{font-size:15px}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 .muted{color:var(--muted);font-size:13px}
 .card{
  background:var(--panel);border:1px solid var(--line);
@@ -52,6 +52,7 @@ button{
  border:0;border-radius:10px;padding:12px 15px;
  font:700 14px system-ui;cursor:pointer
 }
+button:disabled{opacity:.5;cursor:not-allowed}
 .primary{background:var(--red);color:white}
 .secondary{background:var(--panel2);color:white;border:1px solid var(--line)}
 .danger{background:#3a1720;color:#ffb5bd;border:1px solid #692632}
@@ -68,7 +69,7 @@ button{
 .item small{display:block;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
 .item .actions{margin-top:10px}
 .item .actions button{padding:9px}
-#loginMsg,#formMsg,#message{
+#loginMsg,#formMsg,#syncMsg{
  font-size:13px;margin-top:10px;white-space:pre-wrap
 }
 .error{color:#ff8d98}
@@ -76,19 +77,19 @@ button{
 .warning{color:#ffd27a}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .checkline{display:flex;align-items:center;gap:9px;margin-top:14px}
-.checkline input{width:19px;min-height:19px;margin:0;accent-color:var(--red)}
-.seasonBox{
- border:1px solid var(--line);background:#0c121c;
- padding:13px;border-radius:12px;margin:12px 0
+.checkline input{
+ width:19px;min-height:19px;margin:0;accent-color:var(--red)
 }
-.episodeBox{
- border:1px solid #29364a;background:#111722;
- padding:10px;border-radius:9px;margin:8px 0
+.status{
+ display:inline-block;margin-top:8px;padding:5px 8px;
+ border-radius:7px;background:#123326;color:#75e5ad;
+ font-size:11px;font-weight:700
 }
-.episodeBox small{display:block;color:var(--muted);overflow-wrap:anywhere;margin-top:5px}
+.status.off{background:#302b19;color:#ffd27a}
 @media(max-width:440px){
  .grid{grid-template-columns:1fr}
  .card{padding:14px}
+ .topline{align-items:flex-start}
 }
 </style>
 </head>
@@ -105,11 +106,15 @@ button{
 <section id="login" class="card">
  <h1>Administrador</h1>
  <p class="muted">Inicia sesión para administrar el catálogo adicional.</p>
+
  <label for="password">Contraseña privada</label>
- <input id="password" type="password" autocomplete="current-password" placeholder="Tu contraseña de Cloudflare">
+ <input id="password" type="password" autocomplete="current-password"
+ placeholder="Tu contraseña de Cloudflare">
+
  <div class="actions">
   <button class="primary" id="loginBtn" type="button">Entrar</button>
  </div>
+
  <div id="loginMsg"></div>
 </section>
 
@@ -150,8 +155,9 @@ button{
    <input id="tmdbId" inputmode="numeric" placeholder="Ej. 1301421">
 
    <div id="urlWrap">
-    <label for="mediaUrl">URL del reproductor</label>
+    <label for="mediaUrl">URL original del MP4 o iframe</label>
     <input id="mediaUrl" type="url" placeholder="https://...">
+    <p class="muted">Para MP4, el Worker registrará automáticamente el enlace para la transmisión temporal.</p>
    </div>
 
    <div id="commandWrap" class="hidden">
@@ -170,48 +176,6 @@ button{
     </div>
    </div>
 
-   <!-- EDITOR DE TEMPORADAS -->
-   <div id="manualSeries" class="hidden">
-    <hr>
-    <h2>Temporadas y capítulos</h2>
-    <p class="muted">Agrega las temporadas y después sus capítulos con sus enlaces.</p>
-
-    <div class="grid">
-     <div>
-      <label for="newSeason">Número de temporada</label>
-      <input id="newSeason" type="number" min="1" value="1">
-     </div>
-     <div style="display:flex;align-items:end">
-      <button type="button" class="secondary" id="addSeason" style="width:100%">+ Crear temporada</button>
-     </div>
-    </div>
-
-    <div id="seasonList"></div>
-
-    <hr>
-    <h2>Agregar capítulo</h2>
-
-    <label for="episodeSeason">Temporada</label>
-    <select id="episodeSeason"></select>
-
-    <div class="grid">
-     <div>
-      <label for="newEpisode">Número de capítulo</label>
-      <input id="newEpisode" type="number" min="1" value="1">
-     </div>
-     <div>
-      <label for="episodeTitle">Título del capítulo</label>
-      <input id="episodeTitle" placeholder="Capítulo 1">
-     </div>
-    </div>
-
-    <label for="episodeUrl">Enlace de reproducción</label>
-    <input id="episodeUrl" type="url" placeholder="https://...">
-
-    <button type="button" class="secondary" id="addEpisode">+ Agregar capítulo</button>
-   </div>
-
-   <!-- DESTACADO -->
    <label class="checkline">
     <input type="checkbox" id="destacado">
     <span>Contenido destacado</span>
@@ -227,10 +191,24 @@ button{
  </section>
 
  <section class="card">
+  <h2>Transmisión MP4</h2>
+  <p class="muted">
+   Registra las películas MP4 que ya existen en tu catálogo para que puedan utilizar las URL temporales del Worker.
+  </p>
+
+  <button class="primary" id="syncVideos" type="button" style="width:100%">
+   Activar transmisión para todas
+  </button>
+
+  <div id="syncMsg"></div>
+ </section>
+
+ <section class="card">
   <div class="topline">
    <h2>Contenido guardado</h2>
    <button class="secondary" id="refresh" type="button">Actualizar</button>
   </div>
+
   <div id="items"><p class="muted">Cargando...</p></div>
  </section>
 
@@ -244,7 +222,6 @@ const $=id=>document.getElementById(id);
 let catalogo=[];
 let editingId=null;
 let password="";
-let temporadas=[];
 
 function setMsg(id,text,kind=""){
  const el=$(id);
@@ -265,8 +242,7 @@ function modes(){
     ["iframe_manual","Iframe manual"]
    ]
   :[
-    ["serie","Serie (AppCreator24)"],
-    ["serie_manual","Serie manual"]
+    ["serie","Serie (AppCreator24)"]
    ];
 
  opts.forEach(([v,t])=>{
@@ -284,15 +260,23 @@ function modes(){
 function fields(){
  const m=$("mode").value;
  const movie=$("type").value==="movie";
- const manualSerie=!movie&&m==="serie_manual";
+ const mp4=movie&&m==="mp4_manual";
 
  $("urlWrap").classList.toggle("hidden",!movie);
  $("commandWrap").classList.toggle("hidden",movie);
  $("seasonWrap").classList.toggle("hidden",movie);
- $("manualSeries").classList.toggle("hidden",!manualSerie);
 
  $("mediaUrl").required=movie;
- $("command").required=!movie&&!manualSerie;
+ $("command").required=!movie;
+
+ $("mediaUrl").placeholder=mp4
+  ?"https://...archivo.mp4"
+  :"https://...";
+
+ const help=$("urlWrap").querySelector("p");
+ help.textContent=mp4
+  ?"El Worker registrará automáticamente el MP4 para la transmisión temporal."
+  :"El iframe conservará su enlace original.";
 }
 
 $("type").addEventListener("change",modes);
@@ -306,16 +290,21 @@ function authHeaders(){
 }
 
 async function request(path,options={}){
+ const {auth=false,headers={},...fetchOptions}=options;
+
  const r=await fetch(API+path,{
-  ...options,
+  ...fetchOptions,
   headers:{
-   ...(options.headers||{}),
-   ...(options.auth?authHeaders():{})
+   ...(fetchOptions.body?{"Content-Type":"application/json"}:{}),
+   ...headers,
+   ...(auth?authHeaders():{})
   }
  });
 
  let data={};
- try{data=await r.json()}catch{}
+ try{
+  data=await r.json();
+ }catch{}
 
  if(!r.ok){
   throw new Error(data.error||("Error HTTP "+r.status));
@@ -328,9 +317,9 @@ async function loadCatalog(){
  $("items").innerHTML='<p class="muted">Cargando...</p>';
 
  try{
-  catalogo=await request("/api/catalogo");
+  const data=await request("/api/admin/catalogo",{auth:true});
 
-  if(!Array.isArray(catalogo))catalogo=[];
+  catalogo=Array.isArray(data.catalogo)?data.catalogo:[];
 
   $("count").textContent=catalogo.length+" elementos";
   renderItems();
@@ -362,8 +351,24 @@ function renderItems(){
    (item.type==="serie"?"Serie":"Película")+
    " · "+(item.modo||"")+
    (item.id?" · TMDB: "+item.id:"")+
-   (item.destacado?" · DESTACADO":"")+
-   (Array.isArray(item.temporadas)?" · "+item.temporadas.length+" temporadas":"");
+   (item.destacado?" · DESTACADO":"");
+
+  card.append(title,meta);
+
+  if(item.type==="movie"&&item.modo==="mp4_manual"){
+   const status=document.createElement("div");
+   status.className="status"+(item.videoId?"":" off");
+   status.textContent=item.videoId
+    ?"✓ TRANSMISIÓN ACTIVADA"
+    :"⚠ TRANSMISIÓN SIN ACTIVAR";
+   card.append(status);
+
+   if(item.videoId){
+    const vid=document.createElement("small");
+    vid.textContent="Video ID: "+item.videoId;
+    card.append(vid);
+   }
+  }
 
   const actions=document.createElement("div");
   actions.className="actions";
@@ -379,14 +384,13 @@ function renderItems(){
   del.onclick=()=>deleteItem(item);
 
   actions.append(edit,del);
-  card.append(title,meta,actions);
+  card.append(actions);
   host.append(card);
  });
 }
 
 function resetForm(){
  editingId=null;
- temporadas=[];
 
  $("contentForm").reset();
  $("type").value="movie";
@@ -396,19 +400,14 @@ function resetForm(){
  $("saveBtn").textContent="Guardar contenido";
  $("cancelEdit").classList.add("hidden");
 
- $("newSeason").value=1;
- $("newEpisode").value=1;
+ $("season").value=1;
+ $("episode").value=1;
 
- renderSeasons();
  setMsg("formMsg","");
 }
 
 function editItem(item){
  editingId=item.adminId;
-
- temporadas=Array.isArray(item.temporadas)
-  ?JSON.parse(JSON.stringify(item.temporadas))
-  :[];
 
  $("type").value=item.type||"movie";
  modes();
@@ -428,162 +427,23 @@ function editItem(item){
  $("saveBtn").textContent="Guardar cambios";
  $("cancelEdit").classList.remove("hidden");
 
- renderSeasons();
+ setMsg("formMsg","");
  window.scrollTo({top:0,behavior:"smooth"});
 }
 
 $("cancelEdit").onclick=resetForm;
 
-function addSeason(){
- const numero=Number($("newSeason").value);
-
- if(!Number.isInteger(numero)||numero<1){
-  alert("Escribe un número de temporada válido.");
-  return;
+function comprobarGuardado(item){
+ if(!item){
+  return "No se pudo comprobar el contenido en el catálogo privado.";
  }
 
- if(temporadas.some(t=>Number(t.numero)===numero)){
-  alert("Esa temporada ya existe.");
-  return;
+ if(typeof item.destacado!=="boolean"){
+  return "AVISO: El catálogo no devolvió el campo destacado.";
  }
 
- temporadas.push({numero,capitulos:[]});
- temporadas.sort((a,b)=>a.numero-b.numero);
-
- $("newSeason").value=numero+1;
- renderSeasons();
-}
-
-function addEpisode(){
- const temporadaNumero=Number($("episodeSeason").value);
- const numero=Number($("newEpisode").value);
- const titulo=$("episodeTitle").value.trim();
- const url=$("episodeUrl").value.trim();
-
- if(!temporadaNumero||!temporadas.some(t=>Number(t.numero)===temporadaNumero)){
-  alert("Primero crea una temporada.");
-  return;
- }
-
- if(!Number.isInteger(numero)||numero<1||!titulo||!url){
-  alert("Completa el número, título y enlace del capítulo.");
-  return;
- }
-
- const temporada=temporadas.find(t=>Number(t.numero)===temporadaNumero);
-
- if(temporada.capitulos.some(c=>Number(c.numero)===numero)){
-  alert("Ese capítulo ya existe.");
-  return;
- }
-
- temporada.capitulos.push({numero,titulo,url});
- temporada.capitulos.sort((a,b)=>a.numero-b.numero);
-
- $("newEpisode").value=numero+1;
- $("episodeTitle").value="";
- $("episodeUrl").value="";
-
- renderSeasons();
-}
-
-function deleteSeason(numero){
- if(!confirm("¿Eliminar esta temporada y todos sus capítulos?"))return;
-
- temporadas=temporadas.filter(t=>Number(t.numero)!==numero);
- renderSeasons();
-}
-
-function deleteEpisode(seasonNumber,episodeNumber){
- const t=temporadas.find(x=>Number(x.numero)===seasonNumber);
- if(!t)return;
-
- t.capitulos=t.capitulos.filter(c=>Number(c.numero)!==episodeNumber);
- renderSeasons();
-}
-
-function renderSeasons(){
- const host=$("seasonList");
- const selector=$("episodeSeason");
-
- host.innerHTML="";
- selector.innerHTML="";
-
- temporadas.forEach(t=>{
-  const opt=document.createElement("option");
-  opt.value=t.numero;
-  opt.textContent="Temporada "+t.numero;
-  selector.append(opt);
-
-  const box=document.createElement("div");
-  box.className="seasonBox";
-
-  const heading=document.createElement("h3");
-  heading.textContent="Temporada "+t.numero+" · "+t.capitulos.length+" capítulos";
-
-  const remove=document.createElement("button");
-  remove.type="button";
-  remove.className="danger";
-  remove.textContent="Eliminar temporada";
-  remove.onclick=()=>deleteSeason(Number(t.numero));
-
-  box.append(heading,remove);
-
-  t.capitulos.forEach(c=>{
-   const ep=document.createElement("div");
-   ep.className="episodeBox";
-
-   const name=document.createElement("strong");
-   name.textContent="Capítulo "+c.numero+" · "+(c.titulo||"Sin título");
-
-   const link=document.createElement("small");
-   link.textContent=c.url||"Sin enlace";
-
-   const del=document.createElement("button");
-   del.type="button";
-   del.className="danger";
-   del.textContent="Eliminar capítulo";
-   del.style.marginTop="8px";
-   del.onclick=()=>deleteEpisode(Number(t.numero),Number(c.numero));
-
-   ep.append(name,link,del);
-   box.append(ep);
-  });
-
-  host.append(box);
- });
-
- if(!temporadas.length){
-  const opt=document.createElement("option");
-  opt.value="";
-  opt.textContent="Primero crea una temporada";
-  selector.append(opt);
-
-  host.innerHTML='<p class="muted">Todavía no hay temporadas.</p>';
- }
-}
-
-$("addSeason").onclick=addSeason;
-$("addEpisode").onclick=addEpisode;
-
-function comprobarGuardado(itemGuardado){
- const serieManual=itemGuardado&&itemGuardado.modo==="serie_manual";
- const necesitaTemporadas=serieManual;
- const tieneTemporadas=Array.isArray(itemGuardado?.temporadas);
- const tieneDestacado=typeof itemGuardado?.destacado==="boolean";
-
- const avisos=[];
-
- if(necesitaTemporadas&&!tieneTemporadas){
-  avisos.push("El Worker no devolvió las temporadas guardadas.");
- }
-
- if(!tieneDestacado){
-  avisos.push("El Worker no devolvió el campo destacado.");
- }
-
- if(avisos.length){
-  return "AVISO: "+avisos.join(" ")+" El contenido pudo guardarse, pero esos campos no aparecen en la respuesta del catálogo.";
+ if(item.type==="movie"&&item.modo==="mp4_manual"&&!item.videoId){
+  return "AVISO: El contenido se guardó, pero no aparece su videoId. Comprueba que LIN_VIDEOS esté configurado.";
  }
 
  return "";
@@ -595,41 +455,56 @@ $("contentForm").addEventListener("submit",async e=>{
  const type=$("type").value;
  const modo=$("mode").value;
  const rawId=$("tmdbId").value.trim();
+ const title=$("title").value.trim();
+
+ if(!title){
+  setMsg("formMsg","Escribe un título.","error");
+  return;
+ }
 
  const item={
   type,
   modo,
-  title:$("title").value.trim(),
+  title,
   destacado:$("destacado").checked
  };
 
- if(rawId)item.id=Number(rawId);
+ if(rawId){
+  const id=Number(rawId);
+  if(!Number.isInteger(id)||id<1){
+   setMsg("formMsg","El ID de TMDB debe ser un número válido.","error");
+   return;
+  }
+  item.id=id;
+ }
 
  if(type==="movie"){
   item.url=$("mediaUrl").value.trim();
+
+  if(!item.url){
+   setMsg("formMsg","Escribe la URL del reproductor.","error");
+   return;
+  }
  }else{
   item.command=$("command").value.trim();
   item.se=Number($("season").value)||1;
   item.ep=Number($("episode").value)||1;
 
-  if(modo==="serie_manual"){
-   if(!temporadas.length){
-    setMsg("formMsg","Agrega al menos una temporada.","error");
-    return;
-   }
-
-   item.temporadas=JSON.parse(JSON.stringify(temporadas));
+  if(!item.command){
+   setMsg("formMsg","Escribe el comando de AppCreator24.","error");
+   return;
   }
  }
 
  $("saveBtn").disabled=true;
- setMsg("formMsg","Guardando...");
+ setMsg("formMsg","Guardando contenido...");
 
  try{
   let result;
+  const oldId=editingId;
 
-  if(editingId){
-   result=await request("/api/catalogo/"+encodeURIComponent(editingId),{
+  if(oldId!==null){
+   result=await request("/api/catalogo/"+encodeURIComponent(oldId),{
     method:"PUT",
     body:JSON.stringify(item),
     auth:true
@@ -642,38 +517,34 @@ $("contentForm").addEventListener("submit",async e=>{
    });
   }
 
-  const oldId=editingId;
+  const data=await request("/api/admin/catalogo",{auth:true});
+  catalogo=Array.isArray(data.catalogo)?data.catalogo:[];
 
-  await loadCatalog();
+  $("count").textContent=catalogo.length+" elementos";
+  renderItems();
 
   let saved=null;
 
-  if(oldId){
+  if(oldId!==null){
    saved=catalogo.find(x=>String(x.adminId)===String(oldId));
   }else{
-   saved=[...catalogo].reverse().find(x=>
-    x.title===item.title&&x.type===item.type
+   saved=catalogo.find(x=>
+    x.title===item.title&&
+    x.type===item.type&&
+    x.modo===item.modo
    );
   }
 
-  const warning=comprobarGuardado(saved);
-
-  if(warning){
-   setMsg("formMsg",
-    "El contenido se envió correctamente, pero hay campos que el catálogo no está devolviendo.\n"+warning,
-    "warning"
-   );
-  }else{
-   setMsg("formMsg","Contenido guardado correctamente.","success");
-  }
+  const warning=comprobarGuardado(saved||result.item);
 
   resetForm();
 
   if(warning){
-   setMsg("formMsg",
-    "El contenido se envió correctamente, pero hay campos que el catálogo no está devolviendo.\n"+warning,
-    "warning"
-   );
+   setMsg("formMsg",warning,"warning");
+  }else if(type==="movie"&&modo==="mp4_manual"){
+   setMsg("formMsg","Película guardada y registrada para transmisión temporal.","success");
+  }else{
+   setMsg("formMsg","Contenido guardado correctamente.","success");
   }
 
  }catch(err){
@@ -700,6 +571,52 @@ async function deleteItem(item){
  }
 }
 
+async function syncVideos(){
+ if(!confirm("¿Registrar todas las películas MP4 del catálogo para transmisión temporal?"))return;
+
+ const btn=$("syncVideos");
+ btn.disabled=true;
+ btn.textContent="Activando transmisión...";
+
+ setMsg("syncMsg","Sincronizando películas MP4...");
+
+ try{
+  const result=await request("/api/admin/sync-videos",{
+   method:"POST",
+   auth:true
+  });
+
+  await loadCatalog();
+
+  const errores=Array.isArray(result.errores)?result.errores:[];
+  const activadas=Number(result.activadas)||0;
+  const omitidas=Number(result.omitidas)||0;
+
+  let mensaje=
+   "Sincronización terminada.\n"+
+   "Activadas: "+activadas+"\n"+
+   "Omitidas: "+omitidas+"\n"+
+   "Errores: "+errores.length;
+
+  if(errores.length){
+   mensaje+="\n\nDetalle de errores:";
+   errores.forEach(x=>{
+    mensaje+="\n• "+(x.titulo||"Sin título")+": "+(x.error||"Error desconocido");
+   });
+  }
+
+  setMsg("syncMsg",mensaje,errores.length?"warning":"success");
+
+ }catch(e){
+  setMsg("syncMsg","Error al sincronizar: "+e.message,"error");
+ }finally{
+  btn.disabled=false;
+  btn.textContent="Activar transmisión para todas";
+ }
+}
+
+$("syncVideos").onclick=syncVideos;
+
 async function enter(){
  const candidate=$("password").value;
 
@@ -709,25 +626,14 @@ async function enter(){
  }
 
  password=candidate;
+ $("loginBtn").disabled=true;
+ setMsg("loginMsg","Verificando acceso...");
 
  try{
-  await request("/api/catalogo");
+  // Verifica la contraseña con la ruta privada del Worker.
+  const data=await request("/api/admin/catalogo",{auth:true});
 
-  const test=await fetch(API+"/api/catalogo/__test__",{
-   headers:authHeaders()
-  });
-
-  if(test.status===401){
-   throw new Error("Contraseña incorrecta.");
-  }
-
-  if(test.status!==404){
-   const body=await test.json().catch(()=>({}));
-   if(!body.error){
-    throw new Error("No se pudo verificar el acceso. Código "+test.status);
-   }
-   throw new Error(body.error);
-  }
+  catalogo=Array.isArray(data.catalogo)?data.catalogo:[];
 
   sessionStorage.setItem("lin_admin_password",password);
 
@@ -735,11 +641,19 @@ async function enter(){
   $("app").classList.remove("hidden");
   $("logout").classList.remove("hidden");
 
-  await loadCatalog();
+  $("count").textContent=catalogo.length+" elementos";
+  renderItems();
+  setMsg("loginMsg","");
 
  }catch(e){
   password="";
-  setMsg("loginMsg",e.message,"error");
+  sessionStorage.removeItem("lin_admin_password");
+
+  setMsg("loginMsg",e.message.includes("401")
+   ?"Contraseña incorrecta."
+   :e.message,"error");
+ }finally{
+  $("loginBtn").disabled=false;
  }
 }
 
@@ -760,6 +674,8 @@ $("logout").onclick=()=>{
  $("logout").classList.add("hidden");
 
  $("password").value="";
+ setMsg("loginMsg","");
+ setMsg("syncMsg","");
  resetForm();
 };
 
@@ -772,5 +688,6 @@ if(saved){
  enter();
 }
 </script>
+
 </body>
 </html>
