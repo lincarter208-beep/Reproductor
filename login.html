@@ -747,7 +747,7 @@ document.getElementById("btnCompartir").addEventListener("click",async function(
   const shareData = {
     title:"L!N MOVIES",
     text:"¡Descubre L!N MOVIES y disfruta de tu entretenimiento!",
-    url:APP_SHARE_URL
+    url:http://action_share
   };
 
   try {
@@ -758,7 +758,7 @@ document.getElementById("btnCompartir").addEventListener("click",async function(
       await navigator.clipboard.writeText(APP_SHARE_URL);
       alert("¡Enlace copiado!");
     } else {
-      window.prompt("Copia este enlace:",APP_SHARE_URL);
+      window.prompt("Copia este enlace:",http://action_share);
     }
 
   } catch(error) {
