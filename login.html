@@ -1,856 +1,697 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#080a10">
 <title>L!N MOVIES - Acceso</title>
 
 <style>
-:root {
-  --bg:#080a10;
-  --panel:#111722;
-  --red:#ed2638;
-  --green:#16c76b;
-  --muted:#8993a4;
+*{
+ box-sizing:border-box;
+ -webkit-tap-highlight-color:transparent;
 }
 
-* {
-  box-sizing:border-box;
-  margin:0;
-  padding:0;
-  font-family:Arial,sans-serif;
+:root{
+ --rojo:#f12640;
+ --fondo:#080a10;
+ --panel:#111722;
+ --verde:#16c878;
 }
 
-body {
-  min-height:100vh;
-  min-height:100dvh;
-  background:
-    radial-gradient(ellipse at 50% -10%,#ed26382b,transparent 48%),
-    var(--bg);
-  color:#fff;
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  padding:22px 18px;
+html,body{
+ margin:0;
+ min-height:100%;
+ width:100%;
+ background:var(--fondo);
+ color:white;
+ font-family:Arial,Helvetica,sans-serif;
 }
 
-.container {
-  width:100%;
-  max-width:430px;
-  margin:auto;
+body{
+ min-height:100vh;
+ min-height:100dvh;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:25px 20px;
 }
 
-.logo {
-  text-align:center;
-  margin-bottom:28px;
+.contenido{
+ width:100%;
+ max-width:390px;
+ text-align:center;
 }
 
-.logo-icon {
-  width:68px;
-  height:68px;
-  border-radius:21px;
-  margin:0 auto 15px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:linear-gradient(145deg,#fa3348,#a90d25);
-  box-shadow:0 9px 30px #ed26384a;
-  font-size:29px;
-  font-weight:900;
+.logo{
+ font-size:43px;
+ font-weight:1000;
+ letter-spacing:2px;
 }
 
-.logo h1 {
-  font-size:34px;
-  font-weight:900;
-  letter-spacing:-1.5px;
+.logo span{
+ color:var(--rojo);
 }
 
-.logo h1 span {
-  color:var(--red);
+.subtitulo{
+ color:#aeb7c6;
+ font-size:9px;
+ letter-spacing:3px;
+ font-weight:bold;
+ margin-top:8px;
 }
 
-.logo p {
-  margin-top:8px;
-  color:var(--muted);
-  font-size:12px;
-  letter-spacing:.4px;
+.linea{
+ width:55px;
+ height:4px;
+ background:var(--rojo);
+ border-radius:20px;
+ margin:22px auto;
 }
 
-.panel {
-  background:linear-gradient(160deg,#151e2b,#0e141e);
-  border:1px solid #293445;
-  border-radius:20px;
-  padding:23px;
-  box-shadow:0 20px 60px #0008;
+.titulo{
+ font-size:27px;
+ font-weight:1000;
+ margin:0 0 9px;
 }
 
-.tabs {
-  display:flex;
-  gap:5px;
-  background:#080d15;
-  border:1px solid #202a38;
-  border-radius:12px;
-  padding:5px;
-  margin-bottom:26px;
+.descripcion{
+ color:#aeb7c6;
+ font-size:12px;
+ line-height:1.5;
+ margin:0 0 22px;
 }
 
-.tab {
-  flex:1;
-  border:none;
-  border-radius:9px;
-  padding:13px 5px;
-  color:#8993a4;
-  background:transparent;
-  font-size:12px;
-  font-weight:900;
-  cursor:pointer;
+.panel{
+ background:var(--panel);
+ border:1px solid #ffffff12;
+ border-radius:19px;
+ padding:22px 18px;
+ box-shadow:0 15px 45px #0005;
 }
 
-.tab.active {
-  color:white;
-  background:var(--red);
-  box-shadow:0 4px 14px #ed26383b;
+.campo{
+ width:100%;
+ height:52px;
+ border-radius:12px;
+ border:1px solid #303a4b;
+ background:#080d16;
+ color:white;
+ padding:0 15px;
+ font-size:14px;
+ outline:none;
+ margin-bottom:12px;
 }
 
-.form {
-  display:none;
+.campo:focus{
+ border-color:var(--rojo);
 }
 
-.form.active {
-  display:block;
+.boton{
+ width:100%;
+ min-height:51px;
+ border:0;
+ border-radius:12px;
+ color:white;
+ font-size:13px;
+ font-weight:900;
+ letter-spacing:.7px;
+ cursor:pointer;
+ margin-top:9px;
 }
 
-.form h2 {
-  font-size:23px;
-  margin-bottom:8px;
+.boton:active{
+ transform:scale(.97);
 }
 
-.subtitle {
-  color:var(--muted);
-  font-size:13px;
-  line-height:1.5;
-  margin-bottom:24px;
+.registrar{
+ background:linear-gradient(110deg,#e91e3b,#ff4056);
 }
 
-.field {
-  margin-bottom:17px;
+.iniciar{
+ background:#222d3c;
+ border:1px solid #ffffff18;
 }
 
-.field label {
-  display:block;
-  font-size:12px;
-  font-weight:bold;
-  color:#cbd2df;
-  margin-bottom:9px;
+.entrar{
+ background:linear-gradient(110deg,#079b60,#20d58a);
+ box-shadow:0 7px 25px #16b95735;
 }
 
-.field input {
-  width:100%;
-  height:50px;
-  padding:0 15px;
-  background:#080d15;
-  border:1px solid #2a3545;
-  border-radius:10px;
-  color:white;
-  outline:none;
-  font-size:14px;
+.compartir{
+ background:#202a39;
+ border:1px solid #ffffff20;
 }
 
-.field input:focus {
-  border-color:var(--red);
-  box-shadow:0 0 0 3px #ed26381b;
+.whatsapp{
+ background:#126c48;
+ border:1px solid #20d58a55;
 }
 
-.field input::placeholder {
-  color:#657184;
+.oculto{
+ display:none!important;
 }
 
-.submit {
-  width:100%;
-  min-height:50px;
-  border:none;
-  border-radius:10px;
-  background:linear-gradient(135deg,#f02c42,#c8142c);
-  color:white;
-  font-size:13px;
-  font-weight:900;
-  letter-spacing:.5px;
-  cursor:pointer;
-  margin-top:7px;
+.estado{
+ min-height:18px;
+ margin-top:14px;
+ color:#aeb7c6;
+ font-size:11px;
+ line-height:1.5;
 }
 
-.submit:disabled {
-  opacity:.55;
-  cursor:wait;
+.estado.verde{
+ color:#55e99c;
 }
 
-.enter-btn {
-  display:none;
-  width:100%;
-  min-height:54px;
-  border:none;
-  border-radius:11px;
-  background:linear-gradient(135deg,#19df7b,#07994d);
-  color:#06170d;
-  font-size:15px;
-  font-weight:900;
-  letter-spacing:.7px;
-  cursor:pointer;
-  margin-top:12px;
-  box-shadow:0 7px 22px #16c76b35;
+.estado.error{
+ color:#ff6979;
 }
 
-.message {
-  display:none;
-  padding:12px;
-  border-radius:9px;
-  font-size:13px;
-  line-height:1.5;
-  margin-bottom:16px;
+.cambio{
+ color:#b9c2d0;
+ font-size:12px;
+ margin-top:18px;
 }
 
-.message.error {
-  display:block;
-  color:#ff9da6;
-  background:#39151b;
-  border:1px solid #762630;
+.cambio button{
+ color:#ff5267;
+ background:none;
+ border:0;
+ font-weight:bold;
+ font-size:12px;
+ cursor:pointer;
 }
 
-.message.success {
-  display:block;
-  color:#8de0ae;
-  background:#123323;
-  border:1px solid #246642;
+.pie{
+ color:#778191;
+ font-size:8px;
+ letter-spacing:1.5px;
+ margin-top:25px;
 }
 
-.extra {
-  margin-top:20px;
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:10px;
-}
-
-.extra-btn {
-  min-height:47px;
-  border-radius:10px;
-  border:1px solid #303d4f;
-  background:#182230;
-  color:#e7ebf2;
-  font-size:11px;
-  font-weight:900;
-  cursor:pointer;
-}
-
-.extra-btn.whatsapp {
-  background:#102d22;
-  color:#54e69a;
-  border-color:#1b6544;
-}
-
-.footer {
-  text-align:center;
-  margin-top:22px;
-  color:#626e80;
-  font-size:11px;
-  line-height:1.7;
-}
-
-.footer span {
-  color:var(--red);
-  font-weight:bold;
-}
 </style>
 </head>
 
 <body>
 
-<div class="container">
+<main class="contenido">
 
-  <header class="logo">
-    <div class="logo-icon">L!</div>
-    <h1>L!N <span>MOVIES</span></h1>
-    <p>TODO TU ENTRETENIMIENTO EN UN SOLO LUGAR</p>
-  </header>
+ <div class="logo">L!N <span>MOVIES</span></div>
 
-  <main class="panel">
+ <div class="subtitulo">
+  TU MUNDO DE ENTRETENIMIENTO
+ </div>
 
-    <div class="tabs">
-      <button class="tab active" id="tabLogin" type="button">
-        INICIAR SESIÓN
-      </button>
-      <button class="tab" id="tabRegister" type="button">
-        REGISTRARSE
-      </button>
-    </div>
+ <div class="linea"></div>
 
-    <!-- LOGIN -->
+ <h1 class="titulo" id="titulo">BIENVENIDO</h1>
 
-    <form class="form active" id="loginForm">
+ <p class="descripcion" id="descripcion">
+  Inicia sesión o crea tu cuenta para disfrutar de L!N MOVIES.
+ </p>
 
-      <h2>¡Bienvenido!</h2>
-      <p class="subtitle">
-        Inicia sesión con tu cuenta para acceder a L!N MOVIES.
-      </p>
+ <section class="panel">
 
-      <div id="loginMessage" class="message"></div>
+  <form id="formulario">
 
-      <div class="field">
-        <label for="loginUsername">NOMBRE DE USUARIO</label>
-        <input
-          id="loginUsername"
-          type="text"
-          placeholder="Escribe tu usuario"
-          autocomplete="username"
-          required
-        >
-      </div>
+   <input
+    class="campo"
+    id="usuario"
+    type="text"
+    placeholder="Nombre de usuario"
+    autocomplete="username"
+    required
+   >
 
-      <div class="field">
-        <label for="loginPassword">CONTRASEÑA</label>
-        <input
-          id="loginPassword"
-          type="password"
-          placeholder="Escribe tu contraseña"
-          autocomplete="current-password"
-          required
-        >
-      </div>
+   <input
+    class="campo"
+    id="contrasena"
+    type="password"
+    placeholder="Contraseña"
+    autocomplete="current-password"
+    required
+   >
 
-      <button class="submit" id="btnLogin" type="submit">
-        INICIAR SESIÓN
-      </button>
+   <button
+    class="boton iniciar"
+    id="btnLogin"
+    type="submit">
+    INICIAR SESIÓN
+   </button>
 
-      <button class="enter-btn" id="btnEntrarApp" type="button">
-        ▶ ENTRAR A L!N MOVIES
-      </button>
+   <button
+    class="boton registrar"
+    id="btnRegistro"
+    type="button">
+    CREAR CUENTA
+   </button>
 
-    </form>
+  </form>
 
-    <!-- REGISTRO -->
+  <button
+   class="boton entrar oculto"
+   id="btnEntrar"
+   type="button">
+   ▶ ENTRAR A L!N MOVIES
+  </button>
 
-    <form class="form" id="registerForm">
+  <button
+   class="boton compartir"
+   type="button"
+   onclick="compartir()">
+   ↗ COMPARTIR APLICACIÓN
+  </button>
 
-      <h2>Crear cuenta</h2>
-      <p class="subtitle">
-        Regístrate para disfrutar de tu aplicación.
-      </p>
+  <button
+   class="boton whatsapp"
+   type="button"
+   onclick="contactarWhatsApp()">
+   ✆ CONTACTAR POR WHATSAPP
+  </button>
 
-      <div id="registerMessage" class="message"></div>
+  <div id="estado" class="estado">
+   Ingresa tus datos para continuar.
+  </div>
 
-      <div class="field">
-        <label for="registerUsername">NOMBRE DE USUARIO</label>
-        <input
-          id="registerUsername"
-          type="text"
-          placeholder="Elige un usuario"
-          autocomplete="username"
-          minlength="3"
-          required
-        >
-      </div>
+  <div class="cambio" id="cambio">
+   ¿No tienes cuenta?
+   <button type="button" id="btnCambiar">
+    REGÍSTRATE
+   </button>
+  </div>
 
-      <div class="field">
-        <label for="registerPassword">CONTRASEÑA</label>
-        <input
-          id="registerPassword"
-          type="password"
-          placeholder="Mínimo 8 caracteres"
-          autocomplete="new-password"
-          minlength="8"
-          required
-        >
-      </div>
+ </section>
 
-      <div class="field">
-        <label for="registerPassword2">REPETIR CONTRASEÑA</label>
-        <input
-          id="registerPassword2"
-          type="password"
-          placeholder="Confirma tu contraseña"
-          autocomplete="new-password"
-          minlength="8"
-          required
-        >
-      </div>
+ <div class="pie">
+  © L!N MOVIES · TODOS LOS DERECHOS RESERVADOS
+ </div>
 
-      <button class="submit" id="btnRegister" type="submit">
-        CREAR MI CUENTA
-      </button>
-
-    </form>
-
-    <div class="extra">
-      <button class="extra-btn" id="btnCompartir" type="button">
-        ↗ COMPARTIR APP
-      </button>
-
-      <button class="extra-btn whatsapp" id="btnWhatsapp" type="button">
-        WHATSAPP
-      </button>
-    </div>
-
-  </main>
-
-  <footer class="footer">
-    L!N MOVIES · Sistema de acceso<br>
-    <span>ENTRETENIMIENTO SIN LÍMITES</span>
-  </footer>
-
-</div>
+</main>
 
 <script>
+"use strict";
 
-/* =================================
-   CONFIGURACIÓN
-================================= */
+/* CONFIGURACIÓN ORIGINAL */
 
 const API_URL =
-  "https://lin-usuarios-api.lincarter208.workers.dev";
+"https://lin-usuarios-api.lincarter208.workers.dev";
 
-const TOKEN_KEY = "lin_movies_user_token";
+const TOKEN_KEY =
+"lin_movies_user_token";
 
-const WHATSAPP_NUMBER = "5493813493632";
+const WHATSAPP_NUMBER =
+"5493813493632";
 
-const APP_SHARE_URL =
-  "http://action_share";
+const ACCION_COMPARTIR =
+"http://action_share";
 
+const COMANDO_ENTRAR =
+"go:Lin";
 
-/* =================================
-   ELEMENTOS
-================================= */
+/* ELEMENTOS */
 
-const tabLogin = document.getElementById("tabLogin");
-const tabRegister = document.getElementById("tabRegister");
+const formulario =
+document.getElementById("formulario");
 
-const loginForm = document.getElementById("loginForm");
-const registerForm = document.getElementById("registerForm");
+const usuario =
+document.getElementById("usuario");
 
-const loginMessage = document.getElementById("loginMessage");
-const registerMessage = document.getElementById("registerMessage");
+const contrasena =
+document.getElementById("contrasena");
 
-const btnLogin = document.getElementById("btnLogin");
-const btnEntrarApp = document.getElementById("btnEntrarApp");
+const btnLogin =
+document.getElementById("btnLogin");
 
+const btnRegistro =
+document.getElementById("btnRegistro");
 
-/* =================================
-   MENSAJES
-================================= */
+const btnEntrar =
+document.getElementById("btnEntrar");
 
-function mostrarMensaje(elemento,texto,tipo) {
-  elemento.textContent = texto;
-  elemento.className = "message " + tipo;
+const btnCambiar =
+document.getElementById("btnCambiar");
+
+const cambio =
+document.getElementById("cambio");
+
+const estado =
+document.getElementById("estado");
+
+const titulo =
+document.getElementById("titulo");
+
+const descripcion =
+document.getElementById("descripcion");
+
+let modoRegistro = false;
+let tokenActual = null;
+
+/* MENSAJES */
+
+function mostrarEstado(mensaje,tipo=""){
+ estado.textContent = mensaje;
+ estado.className = "estado " + tipo;
 }
 
-function limpiarMensaje(elemento) {
-  elemento.textContent = "";
-  elemento.className = "message";
+/* CAMBIAR ENTRE LOGIN Y REGISTRO */
+
+function cambiarModo(registro){
+
+ modoRegistro = registro;
+
+ formulario.classList.remove("oculto");
+ btnEntrar.classList.add("oculto");
+
+ if(registro){
+
+  titulo.textContent = "CREAR CUENTA";
+
+  descripcion.textContent =
+  "Regístrate para acceder a L!N MOVIES.";
+
+  btnLogin.classList.add("oculto");
+  btnRegistro.classList.remove("oculto");
+
+  cambio.innerHTML =
+  '¿Ya tienes cuenta? <button type="button" id="btnCambiar">INICIA SESIÓN</button>';
+
+ }else{
+
+  titulo.textContent = "BIENVENIDO";
+
+  descripcion.textContent =
+  "Inicia sesión para disfrutar de L!N MOVIES.";
+
+  btnLogin.classList.remove("oculto");
+  btnRegistro.classList.remove("oculto");
+
+  cambio.innerHTML =
+  '¿No tienes cuenta? <button type="button" id="btnCambiar">REGÍSTRATE</button>';
+
+ }
+
+ document.getElementById("btnCambiar")
+ .addEventListener("click",()=>{
+  cambiarModo(!modoRegistro);
+ });
+
+ mostrarEstado(
+  registro
+  ? "Completa tus datos para registrarte."
+  : "Ingresa tus datos para continuar."
+ );
+
 }
 
+/* PETICIONES A LA API ORIGINAL */
 
-/* =================================
-   PESTAÑAS
-================================= */
+async function peticion(ruta,datos,token){
 
-function mostrarLogin() {
-  tabLogin.classList.add("active");
-  tabRegister.classList.remove("active");
+ const opciones = {
+  method:datos ? "POST" : "GET",
+  headers:{
+   "Content-Type":"application/json"
+  }
+ };
 
-  loginForm.classList.add("active");
-  registerForm.classList.remove("active");
+ if(datos){
+  opciones.body = JSON.stringify(datos);
+ }
+
+ if(token){
+  opciones.headers.Authorization =
+  "Bearer " + token;
+ }
+
+ const respuesta = await fetch(
+  API_URL + ruta,
+  opciones
+ );
+
+ let resultado = {};
+
+ try{
+  resultado = await respuesta.json();
+ }catch(e){}
+
+ if(!respuesta.ok){
+  throw new Error(
+   resultado.message ||
+   resultado.error ||
+   "No se pudo completar la operación."
+  );
+ }
+
+ return resultado;
 }
 
-function mostrarRegistro() {
-  tabRegister.classList.add("active");
-  tabLogin.classList.remove("active");
+/* REGISTRAR CUENTA */
 
-  registerForm.classList.add("active");
-  loginForm.classList.remove("active");
-}
+btnRegistro.addEventListener("click",async()=>{
 
-tabLogin.addEventListener("click",mostrarLogin);
-tabRegister.addEventListener("click",mostrarRegistro);
+ const nombre = usuario.value.trim();
+ const clave = contrasena.value;
 
+ if(!nombre || !clave){
+  mostrarEstado(
+   "Completa el usuario y la contraseña.",
+   "error"
+  );
+  return;
+ }
 
-/* =================================
-   RESTABLECER FORMULARIO
-================================= */
+ btnRegistro.disabled = true;
+ mostrarEstado("Creando tu cuenta...");
 
-function ocultarBotonEntrar() {
-  btnLogin.style.display = "block";
-  btnEntrarApp.style.display = "none";
-  btnEntrarApp.disabled = false;
-  btnEntrarApp.textContent = "▶ ENTRAR A L!N MOVIES";
-}
+ try{
 
-function mostrarBotonEntrar() {
-  btnLogin.style.display = "none";
-  btnEntrarApp.style.display = "block";
-}
+  await peticion("/api/register",{
+   username:nombre,
+   password:clave
+  });
 
-function limpiarFormularioCompleto() {
+  cambiarModo(false);
+
+  usuario.value = nombre;
+  contrasena.value = "";
+
+  mostrarEstado(
+   "✓ Cuenta creada. Ahora inicia sesión.",
+   "verde"
+  );
+
+ }catch(error){
+
+  mostrarEstado(error.message,"error");
+
+ }finally{
+
+  btnRegistro.disabled = false;
+
+ }
+
+});
+
+/* INICIAR SESIÓN */
+
+formulario.addEventListener("submit",async(event)=>{
+
+ event.preventDefault();
+
+ if(modoRegistro)return;
+
+ const nombre = usuario.value.trim();
+ const clave = contrasena.value;
+
+ if(!nombre || !clave){
+  mostrarEstado("Completa tus datos.","error");
+  return;
+ }
+
+ btnLogin.disabled = true;
+ mostrarEstado("Comprobando tus datos...");
+
+ try{
+
+  const resultado = await peticion(
+   "/api/login",
+   {
+    username:nombre,
+    password:clave
+   }
+  );
+
+  const token =
+   resultado.data?.token ||
+   resultado.token;
+
+  if(!token){
+   throw new Error(
+    "El servidor no devolvió un token válido."
+   );
+  }
+
+  tokenActual = token;
+
+  localStorage.setItem(TOKEN_KEY,token);
+
+  await comprobarSesion();
+
+ }catch(error){
+
+  mostrarEstado(error.message,"error");
+
+ }finally{
+
+  btnLogin.disabled = false;
+
+ }
+
+});
+
+/* COMPROBAR SESIÓN */
+
+async function comprobarSesion(){
+
+ const token =
+ tokenActual || localStorage.getItem(TOKEN_KEY);
+
+ if(!token){
+  mostrarEstado("Inicia sesión para continuar.");
+  return false;
+ }
+
+ try{
+
+  await peticion("/api/me",null,token);
+
+  tokenActual = token;
+
+  formulario.classList.add("oculto");
+  btnEntrar.classList.remove("oculto");
+
+  titulo.textContent = "¡BIENVENIDO!";
+
+  descripcion.textContent =
+  "Tu cuenta está lista. Ya puedes entrar a la aplicación.";
+
+  cambio.classList.add("oculto");
+
+  mostrarEstado(
+   "✓ SESIÓN INICIADA CORRECTAMENTE",
+   "verde"
+  );
+
+  return true;
+
+ }catch(error){
+
+  tokenActual = null;
   localStorage.removeItem(TOKEN_KEY);
 
-  loginForm.reset();
-  registerForm.reset();
-
-  limpiarMensaje(loginMessage);
-  limpiarMensaje(registerMessage);
-
-  ocultarBotonEntrar();
-  mostrarLogin();
-}
-
-
-/* =================================
-   INICIAR SESIÓN
-================================= */
-
-loginForm.addEventListener("submit",async function(e) {
-
-  e.preventDefault();
-
-  const username =
-    document.getElementById("loginUsername").value.trim();
-
-  const password =
-    document.getElementById("loginPassword").value;
-
-  limpiarMensaje(loginMessage);
-  ocultarBotonEntrar();
-
-  btnLogin.disabled = true;
-  btnLogin.textContent = "VERIFICANDO...";
-
-  try {
-
-    const response = await fetch(API_URL + "/api/login", {
-      method:"POST",
-      headers:{
-        "Content-Type":"application/json"
-      },
-      body:JSON.stringify({
-        username,
-        password
-      })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok || !data.token) {
-      throw new Error(
-        data.error ||
-        data.message ||
-        "Usuario o contraseña incorrectos."
-      );
-    }
-
-    localStorage.setItem(TOKEN_KEY,data.token);
-
-    mostrarMensaje(
-      loginMessage,
-      "¡Inicio de sesión correcto! Pulsa ENTRAR para continuar.",
-      "success"
-    );
-
-    mostrarBotonEntrar();
-
-  } catch(error) {
-
-    mostrarMensaje(
-      loginMessage,
-      error.message || "No se pudo conectar con el servidor.",
-      "error"
-    );
-
-  } finally {
-
-    btnLogin.disabled = false;
-    btnLogin.textContent = "INICIAR SESIÓN";
-
-  }
-
-});
-
-
-/* =================================
-   BOTÓN VERDE ENTRAR
-================================= */
-
-btnEntrarApp.addEventListener("click",async function() {
-
-  const token = localStorage.getItem(TOKEN_KEY);
-
-  if (!token) {
-    limpiarFormularioCompleto();
-    mostrarMensaje(
-      loginMessage,
-      "Tu sesión ha terminado. Inicia sesión nuevamente.",
-      "error"
-    );
-    return;
-  }
-
-  btnEntrarApp.disabled = true;
-  btnEntrarApp.textContent = "COMPROBANDO...";
-
-  try {
-
-    const response = await fetch(API_URL + "/api/me", {
-      method:"GET",
-      headers:{
-        "Authorization":"Bearer " + token
-      }
-    });
-
-    if (!response.ok) {
-      throw new Error("Tu sesión ha vencido. Inicia sesión nuevamente.");
-    }
-
-    if (window.parent && window.parent !== window) {
-
-      window.parent.postMessage({
-        type:"lin-enter-app",
-        command:"go:Lin",
-        token:token
-      },"*");
-
-    } else {
-
-      window.location.href = "go:Lin";
-
-    }
-
-  } catch(error) {
-
-    localStorage.removeItem(TOKEN_KEY);
-
-    ocultarBotonEntrar();
-
-    mostrarMensaje(
-      loginMessage,
-      error.message || "No se pudo comprobar tu sesión.",
-      "error"
-    );
-
-  } finally {
-
-    btnEntrarApp.disabled = false;
-    btnEntrarApp.textContent = "▶ ENTRAR A L!N MOVIES";
-
-  }
-
-});
-
-
-/* =================================
-   REGISTRARSE
-================================= */
-
-registerForm.addEventListener("submit",async function(e) {
-
-  e.preventDefault();
-
-  const username =
-    document.getElementById("registerUsername").value.trim();
-
-  const password =
-    document.getElementById("registerPassword").value;
-
-  const password2 =
-    document.getElementById("registerPassword2").value;
-
-  limpiarMensaje(registerMessage);
-
-  if (username.length < 3) {
-    mostrarMensaje(registerMessage,"El usuario debe tener al menos 3 caracteres.","error");
-    return;
-  }
-
-  if (password.length < 8) {
-    mostrarMensaje(registerMessage,"La contraseña debe tener al menos 8 caracteres.","error");
-    return;
-  }
-
-  if (password !== password2) {
-    mostrarMensaje(registerMessage,"Las contraseñas no coinciden.","error");
-    return;
-  }
-
-  const btn = document.getElementById("btnRegister");
-
-  btn.disabled = true;
-  btn.textContent = "CREANDO CUENTA...";
-
-  try {
-
-    const response = await fetch(API_URL + "/api/register", {
-      method:"POST",
-      headers:{
-        "Content-Type":"application/json"
-      },
-      body:JSON.stringify({
-        username,
-        password
-      })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        data.error ||
-        data.message ||
-        "No se pudo crear la cuenta."
-      );
-    }
-
-    mostrarMensaje(
-      registerMessage,
-      data.message || "¡Cuenta creada correctamente! Ahora inicia sesión.",
-      "success"
-    );
-
-    document.getElementById("registerPassword").value = "";
-    document.getElementById("registerPassword2").value = "";
-
-    setTimeout(function() {
-      document.getElementById("loginUsername").value = username;
-      mostrarLogin();
-    },1300);
-
-  } catch(error) {
-
-    mostrarMensaje(
-      registerMessage,
-      error.message || "Error al crear la cuenta.",
-      "error"
-    );
-
-  } finally {
-
-    btn.disabled = false;
-    btn.textContent = "CREAR MI CUENTA";
-
-  }
-
-});
-
-
-/* =================================
-   COMPARTIR
-================================= */
-
-document.getElementById("btnCompartir").addEventListener("click",async function() {
-
-  const shareData = {
-    title:"L!N MOVIES",
-    text:"¡Descubre L!N MOVIES y disfruta de tu entretenimiento!",
-    url:http://action_share
-  };
-
-  try {
-
-    if (navigator.share) {
-      await navigator.share(shareData);
-    } else if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(APP_SHARE_URL);
-      alert("¡Enlace copiado!");
-    } else {
-      window.prompt("Copia este enlace:",http://action_share);
-    }
-
-  } catch(error) {
-
-    if (error.name !== "AbortError") {
-      alert("No se pudo compartir el enlace.");
-    }
-
-  }
-
-});
-
-
-/* =================================
-   WHATSAPP
-================================= */
-
-document.getElementById("btnWhatsapp").addEventListener("click",function() {
-
-  const mensaje = encodeURIComponent(
-    "Hola, necesito información sobre L!N MOVIES."
+  formulario.classList.remove("oculto");
+  btnEntrar.classList.add("oculto");
+  cambio.classList.remove("oculto");
+
+  mostrarEstado(
+   "Tu sesión no es válida. Inicia sesión nuevamente.",
+   "error"
   );
 
-  window.open(
-    "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + mensaje,
-    "_blank"
-  );
+  return false;
 
-});
-
-
-/* =================================
-   CERRAR SESIÓN DESDE LA APP
-================================= */
-
-window.addEventListener("message",function(e) {
-
-  if (e.source !== window.parent) return;
-
-  if (!e.data || e.data.type !== "lin-force-logout") return;
-
-  limpiarFormularioCompleto();
-
-});
-
-
-/* =================================
-   COMPROBAR SESIÓN AL ABRIR
-================================= */
-
-async function checkSession() {
-
-  const token = localStorage.getItem(TOKEN_KEY);
-
-  if (!token) return;
-
-  try {
-
-    const response = await fetch(API_URL + "/api/me", {
-      method:"GET",
-      headers:{
-        "Authorization":"Bearer " + token
-      }
-    });
-
-    if (!response.ok) {
-      localStorage.removeItem(TOKEN_KEY);
-      return;
-    }
-
-    mostrarMensaje(
-      loginMessage,
-      "Tu sesión sigue activa. Pulsa ENTRAR para continuar.",
-      "success"
-    );
-
-    mostrarBotonEntrar();
-
-  } catch(error) {
-
-    console.error("No se pudo comprobar la sesión:",error);
-
-  }
+ }
 
 }
 
+/* ENTRAR A LA APLICACIÓN */
 
-/* =================================
-   INICIO
-================================= */
+btnEntrar.addEventListener("click",async()=>{
 
-checkSession();
+ btnEntrar.disabled = true;
+ mostrarEstado("Verificando acceso...");
+
+ const correcto = await comprobarSesion();
+
+ if(!correcto){
+  btnEntrar.disabled = false;
+  return;
+ }
+
+ const token =
+ tokenActual || localStorage.getItem(TOKEN_KEY);
+
+ if(window.parent !== window){
+
+  window.parent.postMessage({
+   type:"lin-enter-app",
+   command:COMANDO_ENTRAR,
+   token:token
+  },"*");
+
+ }else{
+
+  window.location.href = COMANDO_ENTRAR;
+
+ }
+
+ btnEntrar.disabled = false;
+
+});
+
+/* COMPARTIR APPCREATOR24 */
+
+function compartir(){
+ window.location.href = ACCION_COMPARTIR;
+}
+
+/* WHATSAPP */
+
+function contactarWhatsApp(){
+
+ window.location.href =
+ "https://wa.me/" + WHATSAPP_NUMBER;
+
+}
+
+/* CERRAR SESIÓN DESDE LA APP PRINCIPAL */
+
+function limpiarFormularioCompleto(){
+
+ localStorage.removeItem(TOKEN_KEY);
+
+ tokenActual = null;
+
+ usuario.value = "";
+ contrasena.value = "";
+
+ cambiarModo(false);
+
+ mostrarEstado(
+  "Sesión cerrada. Ingresa nuevamente."
+ );
+
+}
+
+window.addEventListener("message",function(event){
+
+ if(event.source !== window.parent)return;
+
+ if(!event.data ||
+ event.data.type !== "lin-force-logout")return;
+
+ limpiarFormularioCompleto();
+
+});
+
+/* COMPROBAR SESIÓN AL ABRIR */
+
+window.addEventListener("load",async()=>{
+
+ await comprobarSesion();
+
+});
 
 </script>
 
