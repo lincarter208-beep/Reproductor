@@ -41,7 +41,7 @@ const b64url = bytes =>
     .replace(/\//g, "_")
     .replace(/=+$/g, "");
 
-const hash = valor asíncrono =>
+const hash = async value =>
   b64url(
     await crypto.subtle.digest(
       "SHA-256",
