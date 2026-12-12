@@ -347,4 +347,4 @@ async function handle(req, env, ctx) {
     return json({ok:true});
   }
 
-  if(path==="/
+    if(path==="/api/media/" && method==="GET") return err("Indica la clave del archivo.");
