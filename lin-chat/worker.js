@@ -54,7 +54,7 @@ const randomToken = () =>
 
 const cleanUser = u => u && ({
   id: u.id,
-  nombre de usuario: u.username,
+  username: u.username,
   display_name: u.display_name,
   avatar_url: u.avatar_url || "",
   bio: u.bio || "",
