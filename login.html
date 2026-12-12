@@ -190,6 +190,33 @@ body{
  margin-top:25px;
 }
 
+ .contenedor-password{
+ position:relative;
+ width:100%;
+}
+
+.contenedor-password .campo{
+ padding-right:55px;
+}
+
+.generar-password{
+ position:absolute;
+ right:12px;
+ top:8px;
+ width:36px;
+ height:36px;
+ border:0;
+ border-radius:50%;
+ background:#202a39;
+ color:#f12640;
+ font-size:25px;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+.generar-password:active{
+ transform:rotate(180deg);
+ }
 </style>
 </head>
 
@@ -224,14 +251,26 @@ body{
     required
    >
 
-   <input
+   <div class="contenedor-password">
+
+  <input
     class="campo"
     id="contrasena"
     type="password"
     placeholder="Contraseña"
     autocomplete="current-password"
     required
-   >
+  >
+
+  <button
+    type="button"
+    id="btnGenerar"
+    class="generar-password"
+    title="Generar contraseña">
+    ↻
+  </button>
+
+   </div>
 
    <button
     class="boton iniciar"
@@ -693,6 +732,32 @@ window.addEventListener("load",async()=>{
 
 });
 
+ document.getElementById("btnGenerar")
+.addEventListener("click",()=>{
+
+ const caracteres =
+ "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$%&*!";
+
+ const valores = new Uint32Array(16);
+
+ crypto.getRandomValues(valores);
+
+ let clave = "";
+
+ for(let i=0;i<16;i++){
+  clave += caracteres[
+   valores[i] % caracteres.length
+  ];
+ }
+
+ contrasena.value = clave;
+
+ mostrarEstado(
+  "✓ Contraseña generada correctamente.",
+  "verde"
+ );
+
+});
 </script>
 
 </body>
