@@ -201,7 +201,10 @@ async function api(path,opt={}){
   const d=await r.json();
 
   if(!r.ok||d.ok===false){
-    throw Error(d.error||'No se pudo completar la solicitud.');
+  throw Error(
+    [d.error,d.detail].filter(Boolean).join(' — ') ||
+    'Error HTTP '+r.status
+  );
   }
 
   return d;
