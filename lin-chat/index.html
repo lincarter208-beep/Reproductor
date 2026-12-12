@@ -61,7 +61,7 @@ label{display:block;color:var(--muted);font-size:13px;margin:13px 0 6px}
 .chatview{height:calc(100dvh - 66px);min-height:400px;display:flex;flex-direction:column;background:radial-gradient(ellipse at top,#17263a55,transparent 55%),var(--bg)}
 .chathead{display:flex;align-items:center;gap:10px;padding:10px 13px;background:#101925;border-bottom:1px solid var(--line);flex:none}
 .chathead strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.messages{padding:15px 13px 20px;flex:1;overflow:auto;display:flex;flex-direction:column;gap:9px;overscroll-behavior:contain}
+.media-save{display:block;margin-top:6px;font-size:12px;padding:7px 10px}.messages{padding:15px 13px 20px;flex:1;overflow:auto;display:flex;flex-direction:column;gap:9px;overscroll-behavior:contain}
 .bubble{max-width:min(82%,520px);padding:10px 13px;border-radius:17px 17px 17px 5px;background:#1b2a3c;align-self:flex-start;overflow-wrap:anywhere;box-shadow:0 3px 10px #0002;animation:pop .16s ease-out}
 .bubble.mine{align-self:flex-end;background:linear-gradient(145deg,#962333,#701c2a);border-radius:17px 17px 5px 17px}
 .bubble .time{font-size:10px;color:#e0cbd0;text-align:right;margin-top:5px;display:flex;gap:5px;justify-content:flex-end;align-items:center}
@@ -219,11 +219,24 @@ async function startApp(){
   catch(e){token='';me=null;localStorage.removeItem('lin_token');$('authScreen').classList.remove('hidden');$('appScreen').classList.add('hidden');toast('Sesión no válida. Inicia sesión nuevamente.')}
 }
 async function refreshChats(){try{const d=await api('/api/conversations');renderChats(d.conversations||[])}catch(e){toast(e.message)}}
-function renderChats(list){
-  const el=$('chatList');if(!list.length){el.innerHTML='<div class="empty"><div class="emptyicon">✉</div>Todavía no tienes chats.<br>Presiona ＋ para comenzar.</div>';return}
-  el.innerHTML=list.map(c=>{
-    const title=c.type==='group'?(c.title||'Grupo'):(c.title||'Conversación');
-    return `<div class="item" onclick="openChat('${esc(c.id)}','${esc(title)}','${esc(c.type)}')">${c.type==='group'?'<div class="avatar">👥</div>':avatarHTML({display_name:title})}<div class="meta"><strong>${esc(title)}</strong><p>${esc(c.last_message||'Comienza una conversación')}</p></div><span class="small muted">${c.last_at?new Date(c.last_at*1000).toLocaleDateString():''}</span></div>`
+async function renderChats(list){
+  const el=$('chatList');
+  if(!list.length){el.innerHTML='<div class="empty"><div class="emptyicon">✉</div>Todavía no tienes chats.<br>Presiona ＋ para comenzar.</div>';return}
+  // Recuperar integrantes para identificar correctamente los chats privados antiguos.
+  const detailed=await Promise.all(list.map(async c=>{
+    try{const d=await api('/api/conversations/'+encodeURIComponent(c.id));const members=d.members||[];const other=members.find(u=>u.id!==me.id);return {...c,_other:other||null}}
+    catch{return {...c,_other:null}}
+  }));
+  const seen=new Set(),clean=[];
+  for(const c of detailed){
+    const key=c.type==='private'?(c._other?.id||'private:'+c.id):'group:'+c.id;
+    if(seen.has(key))continue;seen.add(key);clean.push(c);
+  }
+  el.innerHTML=clean.map(c=>{
+    const person=c._other;
+    const title=c.type==='group'?(c.title||'Grupo'):(person?.display_name||person?.username||c.title||'Chat privado');
+    const avatar=c.type==='group'?'<div class="avatar">👥</div>':avatarHTML(person||{display_name:title});
+    return `<div class="item" onclick="openChat('${esc(c.id)}','${esc(title)}','${esc(c.type)}','${encodeURIComponent(person?.avatar_url||'')}')">${avatar}<div class="meta"><strong>${esc(title)}</strong><p>${esc(c.last_message||'Comienza una conversación')}</p></div><span class="small muted">${c.last_at?new Date(c.last_at*1000).toLocaleDateString():''}</span></div>`
   }).join('');hydrateAvatars(el);
 }
 function homeTab(t){home=t;$('chatsPane').classList.toggle('hidden',t!=='chats');$('statesPane').classList.toggle('hidden',t!=='states');$('chatsTab').classList.toggle('active',t==='chats');$('statesTab').classList.toggle('active',t==='states');$('fab').classList.toggle('hidden',t==='states');if(t==='states')loadStatuses()}
@@ -253,8 +266,10 @@ async function createGroup(){
   const members=[...document.querySelectorAll('.memberCheck:checked')].map(x=>x.value),title=$('groupName').value.trim();if(!title||!members.length){toast('Escribe el nombre y selecciona integrantes');return}
   try{const d=await api('/api/conversations',{method:'POST',body:JSON.stringify({type:'group',title,members})});closeModal();await refreshChats();openChat(d.conversation.id,title,'group')}catch(e){toast(e.message)}
 }
-async function openChat(id,title,type){
-  if(ws){ws.close();ws=null}if(poll)clearInterval(poll);current={id,title,type};$('homeScreen').classList.add('hidden');$('chatScreen').classList.remove('hidden');$('chatTitle').textContent=title;$('chatSub').textContent=type==='group'?'Grupo':'Conversación';$('chatAvatar').textContent=type==='group'?'👥':initials(title);await loadMessages();connectRealtime();poll=setInterval(loadMessages,8000);
+async function openChat(id,title,type,avatarEncoded=''){
+  let avatarUrl=decodeURIComponent(avatarEncoded||'');
+  if(type==='private'&&!avatarUrl){try{const info=await api('/api/conversations/'+encodeURIComponent(id));const other=(info.members||[]).find(u=>u.id!==me.id);if(other){title=other.display_name||other.username||title;avatarUrl=other.avatar_url||''}}catch{}}
+  if(ws){ws.close();ws=null}if(poll)clearInterval(poll);current={id,title,type,avatar_url:avatarUrl};$('homeScreen').classList.add('hidden');$('chatScreen').classList.remove('hidden');$('chatTitle').textContent=title;$('chatSub').textContent=type==='group'?'Grupo':'Chat privado';$('chatAvatar').innerHTML=type==='group'?'👥':avatarHTML({display_name:title,avatar_url:avatarUrl});hydrateAvatars($('chatAvatar'));await loadMessages();connectRealtime();poll=setInterval(loadMessages,8000);
 }
 function closeChat(){if(ws){ws.close();ws=null}if(poll)clearInterval(poll);current=null;$('chatScreen').classList.add('hidden');$('homeScreen').classList.remove('hidden');refreshChats()}
 async function loadMessages(){
@@ -268,6 +283,12 @@ async function mediaUrl(key){
   if(mediaCache.has(key))return mediaCache.get(key);
   const blob=await api('/api/media/'+encodeURIComponent(key));const url=URL.createObjectURL(blob);mediaCache.set(key,url);return url;
 }
+async function saveChatMedia(key,name){
+  try{const url=await mediaUrl(key);const response=await fetch(url);if(!response.ok)throw Error('No se pudo descargar el archivo');const blob=await response.blob();const objectUrl=URL.createObjectURL(blob);const a=document.createElement('a');a.href=objectUrl;a.download=(name||'archivo').replace(/[\\/:*?"<>|]/g,'_');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);toast('Archivo descargado. Revisa Descargas o tu galería.')}catch(e){toast(e.message||'No se pudo guardar el archivo')}
+}
+async function openChatMedia(key,kind,name){
+  try{const url=await mediaUrl(key);const media=kind==='video'?`<video src="${url}" controls playsinline autoplay style="width:100%;max-height:65vh"></video>`:`<img src="${url}" alt="Foto" style="width:100%;max-height:65vh;object-fit:contain">`;showModal(`<div class="row" style="justify-content:space-between"><strong>${kind==='video'?'Video':'Foto'}</strong><button class="ghost" onclick="closeModal()">✕</button></div><div style="margin:12px 0">${media}</div><button style="width:100%" onclick="saveChatMedia('${esc(key)}','${esc(name|| (kind==='video'?'video.mp4':'foto.jpg'))}')">⬇ Guardar en galería</button><button class="secondary" style="width:100%;margin-top:8px" onclick="closeModal()">Cerrar</button>`)}catch(e){toast(e.message)}
+}
 function receiptHTML(m){
   if(!m.mine)return '';
   if(m.read_at||Number(m.read_count)>0)return '<span class="receipt read">✓✓</span>';
@@ -279,7 +300,7 @@ async function renderMessages(){
   for(const m of messages){
     const mine=m.sender_id===me.id;let body=esc(m.content||'');
     if(m.media_key){
-      try{const u=await mediaUrl(m.media_key);if(m.kind==='image')body=`<img src="${u}" alt="Imagen enviada" loading="lazy" onclick="window.open('${u}','_blank')">`;else if(m.kind==='video')body=`<video src="${u}" controls playsinline preload="metadata"></video>`;else if(m.kind==='audio')body=`<audio src="${u}" controls></audio>`;else body=`<a href="${u}" download="${esc(m.content||'archivo')}">📎 ${esc(m.content||'Abrir archivo')}</a>`}catch{body='[Archivo no disponible]'}
+      try{const u=await mediaUrl(m.media_key);if(m.kind==='image')body=`<img src="${u}" alt="Imagen enviada" loading="lazy" onclick="openChatMedia('${esc(m.media_key)}','image','${esc(m.content||'foto')}')">`;else if(m.kind==='video')body=`<video src="${u}" controls playsinline preload="metadata"></video><button class="secondary media-save" onclick="saveChatMedia('${esc(m.media_key)}','${esc(m.content||'video.mp4')}')">⬇ Guardar en galería</button>`;else if(m.kind==='audio')body=`<audio src="${u}" controls></audio>`;else body=`<a href="${u}" download="${esc(m.content||'archivo')}">📎 ${esc(m.content||'Abrir archivo')}</a>`}catch{body='[Archivo no disponible]'}
     }
     html+=`<div class="bubble ${mine?'mine':''}">${body}<div class="time"><span>${new Date(m.created_at*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>${receiptHTML({...m,mine})}</div></div>`;
   }
@@ -302,8 +323,9 @@ async function sendFile(file){
   try{toast('Subiendo archivo…');const media_key=await uploadMedia(file);const kind=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'file';await api('/api/conversations/'+encodeURIComponent(current.id)+'/messages',{method:'POST',body:JSON.stringify({kind,media_key,content:file.name})});await loadMessages();toast('Archivo enviado')}catch(e){toast(e.message)}finally{$('fileInput').value=''}
 }
 async function chatInfo(){
-  if(!current)return;try{const d=await api('/api/conversations/'+encodeURIComponent(current.id));const members=d.members||[];showModal(`<h2>${esc(d.conversation.title||current.title)}</h2><p class="muted">${current.type==='group'?'Integrantes del grupo':'Chat privado'}</p>${members.map(u=>`<div class="item">${avatarHTML(u)}<div class="meta"><strong>${esc(u.display_name)}</strong><p>@${esc(u.username)} · ${esc(u.role)}</p></div></div>`).join('')}<button class="secondary" style="width:100%" onclick="closeModal()">Cerrar</button>`)}catch(e){toast(e.message)}
+  if(!current)return;try{const d=await api('/api/conversations/'+encodeURIComponent(current.id));const members=d.members||[];showModal(`<h2>${esc(d.conversation.title||current.title)}</h2><p class="muted">${current.type==='group'?'Integrantes del grupo':'Chat privado'}</p>${members.map(u=>`<div class="item">${avatarHTML(u)}<div class="meta"><strong>${esc(u.display_name)}</strong><p>@${esc(u.username)} · ${esc(u.role)}</p></div></div>`).join('')}<button class="danger" style="width:100%;margin-top:8px" onclick="deleteChat('${esc(current.id)}')">Eliminar este chat</button><button class="secondary" style="width:100%;margin-top:8px" onclick="closeModal()">Cerrar</button>`)}catch(e){toast(e.message)}
 }
+async function deleteChat(id){if(!confirm('¿Quitar este chat de tu lista? Los mensajes no se borrarán para la otra persona.'))return;try{await api('/api/conversations/'+encodeURIComponent(id),{method:'DELETE'});closeModal();closeChat();toast('Chat quitado de tu lista')}catch(e){toast(e.message)}}
 /* ESTADOS: agrupados por persona, visor y borrado de los propios */
 async function loadStatuses(){
   try{const d=await api('/api/statuses');statusItems=d.statuses||[];renderStatuses()}catch(e){toast(e.message)}
@@ -342,9 +364,9 @@ let statusItemsView=[];
 async function showCurrentStatus(){
   clearInterval(statusTimer);const s=statusItemsView[statusIndex];if(!s)return;
   try{if(s.user_id!==me.id)await api('/api/statuses/'+encodeURIComponent(s.id)+'/view',{method:'POST'});let media='';
-    if(s.media_key){const u=await mediaUrl(s.media_key);media=s.kind==='video'?`<video src="${u}" controls autoplay playsinline style="width:100%"></video>`:`<img src="${u}" alt="Estado" style="width:100%">`}
-    showModal(`<div class="row" style="justify-content:space-between"><div><strong>${esc(s.user_id===me.id?'Tu estado':s.display_name)}</strong><div class="small muted">${new Date(s.created_at*1000).toLocaleString()}</div></div><button class="ghost" onclick="closeModal()">✕</button></div><div class="progress"><span id="statusProgress"></span></div><div class="statusviewer">${media}<p>${esc(s.text||'')}</p></div><div class="actions"><button class="secondary" onclick="previousStatus()">‹ Anterior</button>${s.user_id===me.id?`<button class="danger" onclick="deleteStatus('${esc(s.id)}')">Eliminar</button>`:''}<button onclick="nextStatus()">Siguiente ›</button></div>`);
-    let pct=0;statusTimer=setInterval(()=>{pct+=2;const bar=$('statusProgress');if(bar)bar.style.width=pct+'%';if(pct>=100){clearInterval(statusTimer);nextStatus()}},100);
+    if(s.media_key){const u=await mediaUrl(s.media_key);media=s.kind==='video'?`<video src="${u}" controls playsinline style="width:100%"></video>`:`<img src="${u}" alt="Estado" style="width:100%">`}
+    showModal(`<div class="row" style="justify-content:space-between"><div><strong>${esc(s.user_id===me.id?'Tu estado':s.display_name)}</strong><div class="small muted">${new Date(s.created_at*1000).toLocaleString()}</div></div><button class="ghost" onclick="closeModal()">✕</button></div><div class="statusviewer">${media}<p>${esc(s.text||'')}</p></div><div class="actions"><button class="secondary" onclick="previousStatus()">‹ Anterior</button>${s.user_id===me.id?`<button class="danger" onclick="deleteStatus('${esc(s.id)}')">Eliminar</button>`:''}<button onclick="nextStatus()">Siguiente ›</button></div>`);
+    // El estado permanece abierto hasta que la persona pulse Siguiente o Anterior.
   }catch(e){toast(e.message)}
 }
 function nextStatus(){if(statusIndex<statusItemsView.length-1){statusIndex++;showCurrentStatus()}else closeModal()}
