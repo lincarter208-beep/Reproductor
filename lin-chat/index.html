@@ -304,8 +304,26 @@ $('authForm').onsubmit=async e=>{
   finally{btn.disabled=false;btn.textContent=mode==='login'?'Entrar':'Crear cuenta'}
 };
 async function startApp(){
-  try{const d=await api('/api/me');me=d.user;$('authScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');$('homeScreen').classList.remove('hidden');$('chatScreen').classList.add('hidden');await refreshChats();await loadContacts().catch(()=>{});}
-  catch(e){token='';me=null;localStorage.removeItem('lin_token');$('authScreen').classList.remove('hidden');$('appScreen').classList.add('hidden');toast('Sesión no válida. Inicia sesión nuevamente.')}
+  try{
+    const d=await api('/api/me');
+    me=d.user;
+    $('authScreen').classList.add('hidden');
+    $('appScreen').classList.remove('hidden');
+    $('homeScreen').classList.remove('hidden');
+    $('chatScreen').classList.add('hidden');
+
+    await refreshChats();
+    await preparePushBanner();
+    await loadContacts().catch(()=>{});
+
+  }catch(e){
+    token='';
+    me=null;
+    localStorage.removeItem('lin_token');
+    $('authScreen').classList.remove('hidden');
+    $('appScreen').classList.add('hidden');
+    toast('Sesión no válida. Inicia sesión nuevamente.');
+  }
 }
 async function refreshChats(){try{const d=await api('/api/conversations');renderChats(d.conversations||[])}catch(e){toast(e.message)}}
 async function renderChats(list){
