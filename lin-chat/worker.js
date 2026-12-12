@@ -1,12 +1,12 @@
-
 // ============================================================
-// LIN CHAT API - CLOUDFLARE WORKER
+// LIN CHAT API - CLOUDFLARE WORKER (ACTUALIZADO)
 // D1: DB       -> lin-chat-db
 // R2: MEDIA    -> lin-chat-media
 // Durable Obj: CHAT -> ChatRoom
 //
 // Compatible con los datos existentes.
-// No elimina usuarios, conversaciones ni mensajes al actualizar.
+// No elimina usuarios, contraseñas, mensajes ni conversaciones.
+// Los chats eliminados se ocultan solo para el usuario que los elimina.
 // ============================================================
 
 const CORS = {
@@ -165,6 +165,13 @@ async function ensureSchema(env) {
  PRIMARY KEY(conversation_id, user_id)
 )`,
 
+`CREATE TABLE IF NOT EXISTS conversation_hides (
+ conversation_id TEXT NOT NULL,
+ user_id TEXT NOT NULL,
+ hidden_at INTEGER NOT NULL,
+ PRIMARY KEY(conversation_id, user_id)
+)`,
+
 `CREATE TABLE IF NOT EXISTS messages (
  id TEXT PRIMARY KEY,
  conversation_id TEXT NOT NULL,
@@ -239,7 +246,10 @@ async function ensureSchema(env) {
  ON conversation_members(user_id)`,
 
 `CREATE INDEX IF NOT EXISTS idx_contacts_user
- ON contacts(user_id, contact_id)`
+ ON contacts(user_id, contact_id)`,
+
+`CREATE INDEX IF NOT EXISTS idx_hides_user
+ ON conversation_hides(user_id, conversation_id)`
 
   ];
 
@@ -311,6 +321,40 @@ async function blockedEitherWay(env, a, b) {
     WHERE (user_id = ? AND blocked_id = ?)
        OR (user_id = ? AND blocked_id = ?)
   `).bind(a, b, b, a).first());
+}
+
+// ============================================================
+// MEDIA HELPERS
+// ============================================================
+
+// Las fotos de perfil son visibles a otros usuarios.
+// Solo se permite acceso público a archivos que estén actualmente
+// guardados como avatar_url; el resto de R2 continúa protegido.
+async function isRegisteredAvatar(env, key, requestUrl) {
+  const base = new URL(requestUrl).origin + "/api/media/";
+  const encoded = base + encodeURIComponent(key);
+  const raw = base + key;
+
+  const found = await env.DB.prepare(`
+    SELECT 1 FROM users
+    WHERE avatar_url = ? OR avatar_url = ?
+    LIMIT 1
+  `).bind(encoded, raw).first();
+
+  return !!found;
+}
+
+async function serveMedia(env, key, publicAvatar = false) {
+  const obj = await env.MEDIA.get(key);
+
+  if (!obj) return err("Archivo no encontrado.", 404);
+
+  const headers = new Headers(CORS);
+  obj.writeHttpMetadata(headers);
+  headers.set("Cache-Control", publicAvatar ? "public, max-age=300" : "private, no-store");
+  headers.set("X-Content-Type-Options", "nosniff");
+
+  return new Response(obj.body, { headers });
 }
 
 // ============================================================
@@ -469,6 +513,25 @@ async function handle(req, env) {
     });
   }
 
+  // Permitir ver únicamente avatares registrados sin token.
+  // Esto permite que <img src="avatar_url"> funcione en otros móviles.
+  if (
+    path.startsWith("/api/media/") &&
+    method === "GET" &&
+    env.MEDIA
+  ) {
+    const publicKey = decodeURIComponent(
+      path.slice("/api/media/".length)
+    );
+
+    if (
+      publicKey &&
+      await isRegisteredAvatar(env, publicKey, req.url)
+    ) {
+      return await serveMedia(env, publicKey, true);
+    }
+  }
+
   const user = await auth(req, env);
 
   if (path === "/api/me" && method === "GET") {
@@ -516,6 +579,11 @@ async function handle(req, env) {
 
     if (name.length < 2) {
       return err("El nombre debe tener al menos 2 caracteres.");
+    }
+
+    // Evitar guardar URLs arbitrarias como avatar.
+    if (avatar && !/^https?:\/\//i.test(avatar)) {
+      return err("La dirección de la foto de perfil no es válida.");
     }
 
     await env.DB.prepare(`
@@ -688,6 +756,10 @@ async function handle(req, env) {
   if (path === "/api/conversations" && method === "GET") {
     const r = await env.DB.prepare(`
       SELECT c.*, cm.role,
+        other_u.id AS other_user_id,
+        other_u.username AS other_username,
+        other_u.display_name AS other_display_name,
+        other_u.avatar_url AS other_avatar_url,
         (
           SELECT m.content
           FROM messages m
@@ -707,13 +779,37 @@ async function handle(req, env) {
       FROM conversations c
       JOIN conversation_members cm
         ON cm.conversation_id = c.id
+      LEFT JOIN conversation_members other_cm
+        ON other_cm.conversation_id = c.id
+        AND c.type = 'private'
+        AND other_cm.user_id <> ?
+      LEFT JOIN users other_u
+        ON other_u.id = other_cm.user_id
       WHERE cm.user_id = ?
+        AND NOT EXISTS (
+          SELECT 1 FROM conversation_hides h
+          WHERE h.conversation_id = c.id
+            AND h.user_id = ?
+        )
       ORDER BY COALESCE(last_at, c.updated_at) DESC
-    `).bind(me).all();
+    `).bind(me, me, me).all();
+
+    // Deduplicar visualmente chats privados antiguos por usuario.
+    // No se elimina ningún registro ni mensaje de D1.
+    const seenPrivate = new Set();
+    const conversations = [];
+
+    for (const conv of (r.results || [])) {
+      if (conv.type === "private" && conv.other_user_id) {
+        if (seenPrivate.has(conv.other_user_id)) continue;
+        seenPrivate.add(conv.other_user_id);
+      }
+      conversations.push(conv);
+    }
 
     return json({
       ok: true,
-      conversations: r.results || []
+      conversations
     });
   }
 
@@ -738,7 +834,6 @@ async function handle(req, env) {
       return err("Un grupo necesita entre 1 y 99 integrantes.");
     }
 
-    // Verificar que todos los integrantes existan antes de crear.
     for (const member of members) {
       const exists = await env.DB.prepare(
         "SELECT id FROM users WHERE id = ?"
@@ -756,7 +851,8 @@ async function handle(req, env) {
       return err("No puedes iniciar este chat.");
     }
 
-    // IMPORTANTE: reutilizar chats privados existentes.
+    // Reutilizar chat privado existente y volver a mostrarlo
+    // si este usuario lo había ocultado anteriormente.
     if (type === "private") {
       const existing = await env.DB.prepare(`
         SELECT c.id, c.type, c.title, c.created_at
@@ -771,10 +867,16 @@ async function handle(req, env) {
             FROM conversation_members x
             WHERE x.conversation_id = c.id
           ) = 2
+        ORDER BY c.updated_at DESC
         LIMIT 1
       `).bind(me, members[0]).first();
 
       if (existing) {
+        await env.DB.prepare(`
+          DELETE FROM conversation_hides
+          WHERE conversation_id = ? AND user_id = ?
+        `).bind(existing.id, me).run();
+
         return json({
           ok: true,
           existing: true,
@@ -833,6 +935,25 @@ async function handle(req, env) {
   const convMatch = path.match(
     /^\/api\/conversations\/([^/]+)$/
   );
+
+  // Eliminar chat solo de la lista del usuario actual.
+  // No borra mensajes, miembros ni la conversación del otro usuario.
+  if (convMatch && method === "DELETE") {
+    const id = convMatch[1];
+
+    if (!await isMember(env, id, me)) {
+      return err("Conversación no encontrada.", 404);
+    }
+
+    await env.DB.prepare(`
+      INSERT OR IGNORE INTO conversation_hides(
+        conversation_id, user_id, hidden_at
+      )
+      VALUES(?,?,?)
+    `).bind(id, me, now()).run();
+
+    return json({ ok: true, hidden: true });
+  }
 
   if (convMatch && method === "GET") {
     const id = convMatch[1];
@@ -1035,7 +1156,6 @@ async function handle(req, env) {
       }
     }
 
-    // Si se adjunta un archivo, comprobar que pertenece al usuario.
     if (mediaKey) {
       const media = await env.DB.prepare(`
         SELECT media_key FROM media_files
@@ -1270,7 +1390,6 @@ async function handle(req, env) {
       t, t + DAY, privacy
     ).run();
 
-    // Destinatarios específicos para privacidad "selected".
     if (privacy === "selected") {
       const recipients = Array.isArray(b.selected_users)
         ? [...new Set(
@@ -1506,21 +1625,7 @@ async function handle(req, env) {
       return err("No tienes permiso para ver este archivo.", 403);
     }
 
-    const obj = await env.MEDIA.get(key);
-
-    if (!obj) {
-      return err("Archivo no encontrado.", 404);
-    }
-
-    const headers = new Headers(CORS);
-
-    obj.writeHttpMetadata(headers);
-    headers.set("Cache-Control", "private, max-age=3600");
-    headers.set("X-Content-Type-Options", "nosniff");
-
-    return new Response(obj.body, {
-      headers
-    });
+    return await serveMedia(env, key);
   }
 
   // ==========================================================
@@ -1583,7 +1688,6 @@ async function handle(req, env) {
       }
     }
 
-    // Eliminar los registros vinculados a la cuenta.
     await env.DB.prepare(
       "DELETE FROM sessions WHERE user_id = ?"
     ).bind(me).run();
@@ -1624,6 +1728,10 @@ async function handle(req, env) {
 
     await env.DB.prepare(
       "DELETE FROM messages WHERE sender_id = ?"
+    ).bind(me).run();
+
+    await env.DB.prepare(
+      "DELETE FROM conversation_hides WHERE user_id = ?"
     ).bind(me).run();
 
     await env.DB.prepare(
@@ -1705,7 +1813,6 @@ export default {
     try {
       const url = new URL(request.url);
 
-      // REALTIME WEBSOCKET
       if (
         url.pathname === "/api/realtime" &&
         request.headers.get("Upgrade") === "websocket"
@@ -1757,7 +1864,6 @@ export default {
 
   // ==========================================================
   // SCHEDULED CLEANUP
-  // No elimina mensajes ni conversaciones antiguas.
   // Solo limpia estados vencidos y sesiones expiradas.
   // ==========================================================
 
