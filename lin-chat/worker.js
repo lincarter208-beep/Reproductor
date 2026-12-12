@@ -378,6 +378,367 @@ async function broadcast(env, conversationId, event) {
 }
 
 // ============================================================
+// LIN CHAT - SISTEMA DE NOTIFICACIONES WEB PUSH
+// ============================================================
+
+const fromB64url = value => {
+  const s = String(value || "")
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+
+  const padded = s + "=".repeat((4 - s.length % 4) % 4);
+
+  return Uint8Array.from(
+    atob(padded),
+    c => c.charCodeAt(0)
+  );
+};
+
+const toB64url = bytes => b64url(bytes);
+
+const concatBytes = (...parts) => {
+  const size = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(size);
+  let offset = 0;
+
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+
+  return out;
+};
+
+const utf8 = value => new TextEncoder().encode(value);
+
+async function hmacSha256(keyBytes, data) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    keyBytes,
+    {
+      name: "HMAC",
+      hash: "SHA-256"
+    },
+    false,
+    ["sign"]
+  );
+
+  return new Uint8Array(
+    await crypto.subtle.sign("HMAC", key, data)
+  );
+}
+
+async function hkdfExpand(prk, info, length) {
+  let previous = new Uint8Array(0);
+  let output = new Uint8Array(0);
+  let counter = 1;
+
+  while (output.length < length) {
+    previous = await hmacSha256(
+      prk,
+      concatBytes(
+        previous,
+        info,
+        new Uint8Array([counter++])
+      )
+    );
+
+    output = concatBytes(output, previous);
+  }
+
+  return output.slice(0, length);
+}
+
+async function vapidAuthorization(endpoint, env) {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
+    throw new Error("Faltan las claves VAPID.");
+  }
+
+  const audience = new URL(endpoint).origin;
+
+  const header = toB64url(
+    utf8(JSON.stringify({
+      typ: "JWT",
+      alg: "ES256"
+    }))
+  );
+
+  const claims = toB64url(
+    utf8(JSON.stringify({
+      aud: audience,
+      exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60,
+      sub: env.VAPID_SUBJECT || "mailto:admin@linchat.app"
+    }))
+  );
+
+  const signingInput = `${header}.${claims}`;
+
+  const pub = fromB64url(env.VAPID_PUBLIC_KEY);
+
+  if (pub.length !== 65) {
+    throw new Error("Clave pública VAPID inválida.");
+  }
+
+  const d = fromB64url(env.VAPID_PRIVATE_KEY);
+
+  const jwk = {
+    kty: "EC",
+    crv: "P-256",
+    x: toB64url(pub.slice(1, 33)),
+    y: toB64url(pub.slice(33, 65)),
+    d: toB64url(d),
+    ext: true,
+    key_ops: ["sign"]
+  };
+
+  const privateKey = await crypto.subtle.importKey(
+    "jwk",
+    jwk,
+    {
+      name: "ECDSA",
+      namedCurve: "P-256"
+    },
+    false,
+    ["sign"]
+  );
+
+  const signature = new Uint8Array(
+    await crypto.subtle.sign(
+      {
+        name: "ECDSA",
+        hash: "SHA-256"
+      },
+      privateKey,
+      utf8(signingInput)
+    )
+  );
+
+  const jwt = `${signingInput}.${toB64url(signature)}`;
+
+  return `vapid t=${jwt}, k=${env.VAPID_PUBLIC_KEY}`;
+}
+
+async function encryptPushPayload(subscription, payload) {
+  const uaPublic = fromB64url(subscription.p256dh);
+  const authSecret = fromB64url(subscription.auth);
+
+  if (uaPublic.length !== 65 || authSecret.length !== 16) {
+    throw new Error("Claves de suscripción inválidas.");
+  }
+
+  const receiverKey = await crypto.subtle.importKey(
+    "raw",
+    uaPublic,
+    {
+      name: "ECDH",
+      namedCurve: "P-256"
+    },
+    false,
+    []
+  );
+
+  const localKeys = await crypto.subtle.generateKey(
+    {
+      name: "ECDH",
+      namedCurve: "P-256"
+    },
+    true,
+    ["deriveBits"]
+  );
+
+  const shared = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      {
+        name: "ECDH",
+        public: receiverKey
+      },
+      localKeys.privateKey,
+      256
+    )
+  );
+
+  const localPublic = new Uint8Array(
+    await crypto.subtle.exportKey(
+      "raw",
+      localKeys.publicKey
+    )
+  );
+
+  const authPrk = await hmacSha256(
+    authSecret,
+    shared
+  );
+
+  const keyInfo = concatBytes(
+    utf8("WebPush: info\0"),
+    uaPublic,
+    localPublic
+  );
+
+  const ikm = await hkdfExpand(
+    authPrk,
+    keyInfo,
+    32
+  );
+
+  const salt = crypto.getRandomValues(
+    new Uint8Array(16)
+  );
+
+  const prk = await hmacSha256(salt, ikm);
+
+  const cek = await hkdfExpand(
+    prk,
+    utf8("Content-Encoding: aes128gcm\0"),
+    16
+  );
+
+  const nonce = await hkdfExpand(
+    prk,
+    utf8("Content-Encoding: nonce\0"),
+    12
+  );
+
+  const plain = concatBytes(
+    utf8(JSON.stringify(payload)),
+    new Uint8Array([2])
+  );
+
+  const aesKey = await crypto.subtle.importKey(
+    "raw",
+    cek,
+    { name: "AES-GCM" },
+    false,
+    ["encrypt"]
+  );
+
+  const cipher = new Uint8Array(
+    await crypto.subtle.encrypt(
+      {
+        name: "AES-GCM",
+        iv: nonce,
+        tagLength: 128
+      },
+      aesKey,
+      plain
+    )
+  );
+
+  const recordSize = new Uint8Array([0, 0, 16, 0]);
+
+  return concatBytes(
+    salt,
+    recordSize,
+    new Uint8Array([localPublic.length]),
+    localPublic,
+    cipher
+  );
+}
+
+async function sendWebPush(subscription, payload, env) {
+  const encrypted = await encryptPushPayload(
+    subscription,
+    payload
+  );
+
+  const authorization = await vapidAuthorization(
+    subscription.endpoint,
+    env
+  );
+
+  const response = await fetch(subscription.endpoint, {
+    method: "POST",
+
+    headers: {
+      "Authorization": authorization,
+      "TTL": "86400",
+      "Urgency": "high",
+      "Content-Encoding": "aes128gcm",
+      "Content-Type": "application/octet-stream"
+    },
+
+    body: encrypted
+  });
+
+  if (response.status === 404 || response.status === 410) {
+    return { expired: true };
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      `Error del servicio Push: ${response.status}`
+    );
+  }
+
+  return { sent: true };
+}
+
+async function notifyMessageRecipients(
+  env,
+  recipientIds,
+  sender,
+  message,
+  conversationId
+) {
+  if (
+    !env.VAPID_PUBLIC_KEY ||
+    !env.VAPID_PRIVATE_KEY
+  ) {
+    return;
+  }
+
+  const title = String(
+    sender.display_name ||
+    sender.username ||
+    "Nuevo mensaje"
+  ).slice(0, 80);
+
+  let notificationBody =
+    message.kind === "image" ? "Te envió una foto" :
+    message.kind === "video" ? "Te envió un video" :
+    message.kind === "audio" ? "Te envió un audio" :
+    message.kind === "file" ? "Te envió un archivo" :
+    String(message.content || "Nuevo mensaje").slice(0, 140);
+
+  for (const recipientId of recipientIds) {
+    const subscriptions = await env.DB.prepare(`
+      SELECT id, endpoint, p256dh, auth
+      FROM push_subscriptions
+      WHERE user_id = ?
+    `).bind(recipientId).all();
+
+    for (const subscription of subscriptions.results || []) {
+      try {
+        const result = await sendWebPush(
+          subscription,
+          {
+            title,
+            body: notificationBody,
+            url: "/Reproductor/lin-chat/",
+            tag: `lin-chat-${conversationId}`,
+            conversationId,
+            senderId: sender.id
+          },
+          env
+        );
+
+        if (result.expired) {
+          await env.DB.prepare(`
+            DELETE FROM push_subscriptions
+            WHERE id = ?
+          `).bind(subscription.id).run();
+        }
+
+      } catch (error) {
+        console.error(
+          "Error de notificación:",
+          error?.message || error
+        );
+      }
+    }
+  }
+}
+// ============================================================
 // MAIN API
 // ============================================================
 
