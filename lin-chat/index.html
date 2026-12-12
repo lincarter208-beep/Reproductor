@@ -148,7 +148,10 @@ label{display:block;color:var(--muted);font-size:13px;margin:13px 0 6px}
 
   <div id="appScreen" class="hidden">
     <header class="top">
-      <div id="pushBanner" class="push-banner hidden">
+      <div class="row"><button class="ghost" type="button" onclick="openProfile()">☰</button><div class="brand">LIN <b>CHAT</b></div></div>
+      <div class="row"><button class="secondary" type="button" onclick="showContacts()">♙</button><button class="secondary" type="button" onclick="showSearch()">⌕</button></div>
+    </header>
+    <div id="pushBanner" class="push-banner hidden">
   <strong>Activa las notificaciones</strong>
   <p class="muted small">
     Recibe avisos cuando alguien te envíe un mensaje.
@@ -156,10 +159,7 @@ label{display:block;color:var(--muted);font-size:13px;margin:13px 0 6px}
   <button id="pushEnable" onclick="activatePushNotifications()">
     🔔 Permitir notificaciones
   </button>
-      </div>
-      <div class="row"><button class="ghost" type="button" onclick="openProfile()">☰</button><div class="brand">LIN <b>CHAT</b></div></div>
-      <div class="row"><button class="secondary" type="button" onclick="showContacts()">♙</button><button class="secondary" type="button" onclick="showSearch()">⌕</button></div>
-    </header>
+    </div>
     <div id="homeScreen">
       <div class="tabs">
         <button id="chatsTab" class="active" type="button" onclick="homeTab('chats')">Chats</button>
