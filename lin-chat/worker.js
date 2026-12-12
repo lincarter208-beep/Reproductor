@@ -2021,7 +2021,16 @@ async function handle(req, env) {
       notice: "Suscripción guardada. El envío de notificaciones requiere configurar claves VAPID."
     });
   }
+// ==========================================================
+// CLAVE PÚBLICA PARA NOTIFICACIONES
+// ==========================================================
 
+if (path === "/api/push/public-key" && method === "GET") {
+  return json({
+    ok: true,
+    publicKey: env.VAPID_PUBLIC_KEY || ""
+  });
+}
   // ==========================================================
   // DELETE ACCOUNT
   // ==========================================================
