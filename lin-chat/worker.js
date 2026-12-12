@@ -1567,7 +1567,19 @@ async function handle(req, env) {
       type: "message",
       message
     });
+// ==========================================================
+// ENVIAR NOTIFICACIONES A LOS DEMÁS INTEGRANTES DEL CHAT
+// ==========================================================
 
+const recipientIds = (members.results || []).map(m => m.user_id);
+
+await notifyMessageRecipients(
+  env,
+  recipientIds,
+  user,
+  message,
+  id
+);
     return json({
       ok: true,
       message
