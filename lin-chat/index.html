@@ -16,7 +16,76 @@ const API='https://lin-chat-api.lincarter208.workers.dev';let token=localStorage
 const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),2800)}
 async function api(path,opt={}){let h=opt.headers||{};if(token)h.Authorization='Bearer '+token;if(opt.body&&!(opt.body instanceof FormData)&&!(opt.body instanceof Blob))h['Content-Type']='application/json';let r=await fetch(API+path,{...opt,headers:h});let ct=r.headers.get('content-type')||'';if(!ct.includes('application/json')){if(!r.ok)throw Error('Error '+r.status);return r.blob()}let d=await r.json();if(!r.ok||d.ok===false)throw Error(d.error||'No se pudo completar.');return d}
-function authMode(m){mode=m;$('loginTab').classList.toggle('active',m==='login');$('registerTab').classList.toggle('active',m==='register');$('nameField').classList.toggle('hidden',m!=='register');$('authSubmit').textContent=m==='login'?'Entrar':'Crear cuenta';$('authHint').textContent=m==='login'?'Ingresa con tu usuario y contraseña.':'Se generará automáticamente tu @usuario.';$('username').placeholder=m==='login'?'@tu_usuario':'Opcional al registrarte';$('username').required=m==='login'}
+function authMode(m){mode=m;$('loginTab').classList.toggle('active',m==='login');$('registerTab').classList.toggle('active',m==='register');$('nameField').classList.toggle('hidden',m!=='register');$('authForm').onsubmit = async (e) => {
+  e.preventDefault();
+
+  const btn = $('authSubmit');
+
+  try {
+    btn.disabled = true;
+    btn.textContent = 'Procesando...';
+
+    const displayName = $('displayName').value.trim();
+    const password = $('password').value;
+
+    if (mode === 'register') {
+      if (displayName.length < 2) {
+        throw new Error('Escribe tu nombre (mínimo 2 caracteres).');
+      }
+
+      if (password.length < 8) {
+        throw new Error('La contraseña debe tener al menos 8 caracteres.');
+      }
+
+      const data = await api('/api/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          display_name: displayName,
+          password: password
+        })
+      });
+
+      if (!data.token || !data.user) {
+        throw new Error('El servidor no devolvió los datos de la cuenta.');
+      }
+
+      token = data.token;
+      me = data.user;
+      localStorage.setItem('lin_token', token);
+
+      await startApp();
+
+      toast('Cuenta creada. Tu usuario es @' + me.username);
+
+    } else {
+      const data = await api('/api/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: $('username').value.trim(),
+          password: password
+        })
+      });
+
+      if (!data.token || !data.user) {
+        throw new Error('El servidor no devolvió los datos de acceso.');
+      }
+
+      token = data.token;
+      me = data.user;
+      localStorage.setItem('lin_token', token);
+
+      await startApp();
+      toast('¡Bienvenido a LIN CHAT!');
+    }
+
+  } catch (error) {
+    toast(error.message || 'No se pudo completar el registro.');
+
+  } finally {
+    btn.disabled = false;
+    btn.textContent = mode === 'login' ? 'Entrar' : 'Crear cuenta';
+  }
+};$('authHint').textContent=m==='login'?'Ingresa con tu usuario y contraseña.':'Se generará automáticamente tu @usuario.';$('username').placeholder=m==='login'?'@tu_usuario':'Opcional al registrarte';$('username').required=m==='login'}
 $('authForm').onsubmit=async e=>{e.preventDefault();try{$('authSubmit').disabled=true;let data=mode==='register'?await api('/api/register',{method:'POST',body:JSON.stringify({display_name:$('displayName').value,password:$('password').value})}):await api('/api/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});token=data.token;localStorage.setItem('lin_token',token);me=data.user;await startApp();if(mode==='register')toast('Cuenta creada. Tu usuario es @'+me.username)catch(e){toast(e.message)}finally{$('authSubmit').disabled=false}};
 async function startApp(){try{let d=await api('/api/me');me=d.user;$('authScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');$('homeScreen').classList.remove('hidden');$('chatScreen').classList.add('hidden');await refreshChats();}catch(e){token='';localStorage.removeItem('lin_token');$('authScreen').classList.remove('hidden');$('appScreen').classList.add('hidden')}}
 async function refreshChats(){try{let d=await api('/api/conversations');renderChats(d.conversations||[])}catch(e){toast(e.message)}}
