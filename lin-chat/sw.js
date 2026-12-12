@@ -15,7 +15,7 @@ self.addEventListener('push', event => {
 
   try {
     data = event.data ? event.data.json() : {};
-  } catch {
+  } catch (error) {
     data = {
       body: event.data ? event.data.text() : 'Tienes un mensaje nuevo.'
     };
@@ -25,29 +25,21 @@ self.addEventListener('push', event => {
 
   const options = {
     body: data.body || 'Tienes un mensaje nuevo.',
-    tag: data.tag || 'lin-chat-message',
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    tag: 'lin-chat-' + (data.conversationId || Date.now()),
     renotify: true,
-    vibrate: [180, 90, 180],
+    requireInteraction: true,
+    vibrate: [200, 100, 200],
     data: {
       url: data.url || '/Reproductor/lin-chat/',
       conversationId: data.conversationId || ''
     }
   };
 
-  event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({
-      type: 'window',
-      includeUncontrolled: true
-    });
-
-    const appVisible = windows.some(
-      client => client.visibilityState === 'visible'
-    );
-
-    if (appVisible) return;
-
-    await self.registration.showNotification(title, options);
-  })());
+  event.waitUntil(
+    self.registration.showNotification(title, options)
+  );
 });
 
 self.addEventListener('notificationclick', event => {
