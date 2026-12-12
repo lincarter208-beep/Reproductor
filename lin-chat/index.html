@@ -197,6 +197,74 @@ label{display:block;color:var(--muted);font-size:13px;margin:13px 0 6px}
 <script>
 'use strict';
 const API='https://lin-chat-api.lincarter208.workers.dev';
+  const PUSH_PUBLIC_KEY_URL='/api/push/public-key';
+
+function base64UrlToBytes(value){
+  const padding='='.repeat((4-value.length%4)%4);
+  const base64=(value+padding).replace(/-/g,'+').replace(/_/g,'/');
+  const raw=atob(base64);
+  return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+
+async function preparePushBanner(){
+  if(!('serviceWorker' in navigator) ||
+     !('PushManager' in window) ||
+     !('Notification' in window)) return;
+
+  try{
+    await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+    const registration=await navigator.serviceWorker.ready;
+    const subscription=await registration.pushManager.getSubscription();
+
+    if(subscription){
+      await api('/api/push/subscribe',{
+        method:'POST',
+        body:JSON.stringify({subscription})
+      });
+      $('pushBanner').classList.add('hidden');
+    }else{
+      $('pushBanner').classList.remove('hidden');
+    }
+  }catch(e){
+    console.error('Error preparando notificaciones:',e);
+  }
+}
+
+async function activatePushNotifications(){
+  try{
+    const permission=await Notification.requestPermission();
+
+    if(permission!=='granted'){
+      throw Error('Debes permitir las notificaciones en Android.');
+    }
+
+    const keyData=await api(PUSH_PUBLIC_KEY_URL);
+    if(!keyData.publicKey){
+      throw Error('No se encontró la clave pública VAPID.');
+    }
+
+    const registration=await navigator.serviceWorker.ready;
+
+    let subscription=await registration.pushManager.getSubscription();
+
+    if(!subscription){
+      subscription=await registration.pushManager.subscribe({
+        userVisibleOnly:true,
+        applicationServerKey:base64UrlToBytes(keyData.publicKey)
+      });
+    }
+
+    await api('/api/push/subscribe',{
+      method:'POST',
+      body:JSON.stringify({subscription})
+    });
+
+    $('pushBanner').classList.add('hidden');
+    toast('¡Notificaciones activadas!');
+  }catch(e){
+    toast(e.message||'No se pudieron activar las notificaciones.');
+  }
+  }
 let token=localStorage.getItem('lin_token')||'',me=null,current=null,ws=null,mode='login',home='chats';
 let contacts=[],messages=[],poll=null,toastTimer=null,mediaCache=new Map(),avatarCache=new Map(),statusItems=[],statusIndex=0,statusTimer=null;
 const $=id=>document.getElementById(id);
