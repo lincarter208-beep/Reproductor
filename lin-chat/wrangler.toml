@@ -1,0 +1,9 @@
+
+name = "lin-creditos-api"
+main = "worker.js"
+compatibility_date = "2026-12-12"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lin-creditos"
+database_id = "PON_AQUI_EL_ID_REAL_DE_TU_BASE_D1"
