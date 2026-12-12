@@ -110,6 +110,18 @@ label{display:block;color:var(--muted);font-size:13px;margin:13px 0 6px}
   .sheet{border-radius:24px;border:1px solid #ffffff18;max-height:85dvh}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.push-banner{
+  margin:12px 15px;
+  padding:15px;
+  background:#192638;
+  border:1px solid #263548;
+  border-radius:14px;
+}
+.push-banner button{
+  width:100%;
+  margin-top:10px;
+  background:#ed2638;
+}
 </style>
 </head>
 <body>
@@ -136,6 +148,15 @@ label{display:block;color:var(--muted);font-size:13px;margin:13px 0 6px}
 
   <div id="appScreen" class="hidden">
     <header class="top">
+      <div id="pushBanner" class="push-banner hidden">
+  <strong>Activa las notificaciones</strong>
+  <p class="muted small">
+    Recibe avisos cuando alguien te envíe un mensaje.
+  </p>
+  <button id="pushEnable" onclick="activatePushNotifications()">
+    🔔 Permitir notificaciones
+  </button>
+      </div>
       <div class="row"><button class="ghost" type="button" onclick="openProfile()">☰</button><div class="brand">LIN <b>CHAT</b></div></div>
       <div class="row"><button class="secondary" type="button" onclick="showContacts()">♙</button><button class="secondary" type="button" onclick="showSearch()">⌕</button></div>
     </header>
