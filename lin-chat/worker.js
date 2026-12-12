@@ -1,9 +1,8 @@
 
 // ======================================================
 // L!N CREDITOS - CLOUDFLARE WORKER
-// Usuarios compatibles con L!N CHAT
-// Administrador integrado con sesión privada
-// D1: DB | R2: MEDIA
+// Servicio independiente: lin-creditos-api
+// D1: DB | R2: MEDIA (opcional)
 //
 // SECRETOS CLOUDFLARE:
 // ADMIN_USER
@@ -165,8 +164,6 @@ async function ensureSchema(env) {
   if (!env.DB) throw new Error("Falta el binding D1 DB.");
 
   const sql = [
-
-    // Usuarios originales de L!N CHAT
     `CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       username TEXT UNIQUE NOT NULL,
@@ -187,7 +184,6 @@ async function ensureSchema(env) {
     `CREATE INDEX IF NOT EXISTS idx_sessions_user
       ON sessions(user_id)`,
 
-    // Sesiones privadas del administrador
     `CREATE TABLE IF NOT EXISTS admin_sessions (
       token_hash TEXT PRIMARY KEY,
       expires_at INTEGER NOT NULL,
@@ -197,7 +193,6 @@ async function ensureSchema(env) {
     `CREATE INDEX IF NOT EXISTS idx_admin_sessions_expiry
       ON admin_sessions(expires_at)`,
 
-    // Solicitudes de crédito
     `CREATE TABLE IF NOT EXISTS credit_applications (
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL UNIQUE,
@@ -210,7 +205,6 @@ async function ensureSchema(env) {
       created_at INTEGER NOT NULL
     )`,
 
-    // Cuentas de crédito
     `CREATE TABLE IF NOT EXISTS credit_accounts (
       user_id TEXT PRIMARY KEY,
       credit_limit INTEGER NOT NULL DEFAULT 0,
@@ -219,7 +213,6 @@ async function ensureSchema(env) {
       updated_at INTEGER NOT NULL
     )`,
 
-    // Retiros
     `CREATE TABLE IF NOT EXISTS withdrawals (
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL,
@@ -232,7 +225,6 @@ async function ensureSchema(env) {
       loan_id TEXT
     )`,
 
-    // Préstamos
     `CREATE TABLE IF NOT EXISTS loans (
       id TEXT PRIMARY KEY,
       withdrawal_id TEXT NOT NULL UNIQUE,
@@ -247,7 +239,6 @@ async function ensureSchema(env) {
       created_at INTEGER NOT NULL
     )`,
 
-    // Cuotas
     `CREATE TABLE IF NOT EXISTS installments (
       id TEXT PRIMARY KEY,
       loan_id TEXT NOT NULL,
@@ -260,7 +251,6 @@ async function ensureSchema(env) {
       paid_at INTEGER
     )`,
 
-    // Pagos y comprobantes
     `CREATE TABLE IF NOT EXISTS payments (
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL,
@@ -274,7 +264,6 @@ async function ensureSchema(env) {
       admin_note TEXT DEFAULT ''
     )`,
 
-    // Datos bancarios
     `CREATE TABLE IF NOT EXISTS bank_settings (
       id INTEGER PRIMARY KEY CHECK(id=1),
       holder TEXT NOT NULL DEFAULT '',
@@ -283,7 +272,6 @@ async function ensureSchema(env) {
       updated_at INTEGER NOT NULL
     )`,
 
-    // Auditoría
     `CREATE TABLE IF NOT EXISTS credit_audit (
       id TEXT PRIMARY KEY,
       admin_action TEXT NOT NULL,
@@ -498,7 +486,7 @@ async function handle(req, env) {
   if (path === "/api/health" && method === "GET") {
     return json({
       ok: true,
-      service: "L!N CREDITOS API",
+      service: "lin-creditos-api",
       time: now(),
       database: !!env.DB,
       administrator: !!env.ADMIN_USER && !!env.ADMIN_PASSWORD,
@@ -508,7 +496,7 @@ async function handle(req, env) {
   }
 
   // ====================================================
-  // REGISTRO DE USUARIOS
+  // REGISTRO
   // ====================================================
 
   if (path === "/api/register" && method === "POST") {
@@ -582,7 +570,7 @@ async function handle(req, env) {
   }
 
   // ====================================================
-  // INICIO DE SESIÓN DE USUARIOS
+  // INICIO DE SESIÓN
   // ====================================================
 
   if (path === "/api/login" && method === "POST") {
@@ -930,7 +918,6 @@ async function handle(req, env) {
       const base = Math.floor(total / count);
       const loanId = uid();
 
-      // Actualizar disponibilidad solo si sigue habiendo saldo.
       const deduction = await env.DB.prepare(`
         UPDATE credit_accounts
         SET available=available-?,updated_at=?
@@ -1133,7 +1120,6 @@ async function handle(req, env) {
         installment.loan_id
       ).run();
 
-      // Devuelve el capital amortizado al crédito disponible.
       await env.DB.prepare(`
         UPDATE credit_accounts
         SET available=MIN(credit_limit,available+?),
@@ -1304,7 +1290,7 @@ async function handle(req, env) {
   }
 
   // ====================================================
-  // DESDE AQUÍ SE REQUIERE SESIÓN DE USUARIO
+  // RUTAS QUE REQUIEREN SESIÓN DE USUARIO
   // ====================================================
 
   const user = await auth(req, env);
