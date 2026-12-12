@@ -1,11 +1,11 @@
 // ============================================================
 // LIN CHAT API - CLOUDFLARE WORKER (ACTUALIZADO)
-// D1: DB       -> lin-chat-db
-// R2: MEDIA    -> lin-chat-media
-// Durable Obj: CHAT -> ChatRoom
+// D1: DB -> lin-chat-db
+// R2: MEDIOS -> lin-chat-media
+// Objeto duradero: CHAT -> Sala de chat
 //
 // Compatible con los datos existentes.
-// No elimina usuarios, contraseñas, mensajes ni conversaciones.
+// No eliminar usuarios, contraseñas, mensajes ni conversaciones.
 // Los chats eliminados se ocultan solo para el usuario que los elimina.
 // ============================================================
 
@@ -16,20 +16,20 @@ const CORS = {
   "Access-Control-Max-Age": "86400"
 };
 
-const DAY = 86400;
+const DÍA = 86400;
 const MAX_UPLOAD = 25 * 1024 * 1024;
 
 const json = (data, status = 200, extra = {}) =>
   new Response(JSON.stringify(data), {
-    status,
-    headers: {
+    estado,
+    encabezados: {
       "Content-Type": "application/json; charset=utf-8",
       ...CORS,
       ...extra
     }
   });
 
-const err = (message, status = 400) =>
+const err = (mensaje, estado = 400) =>
   json({ ok: false, error: message }, status);
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -41,7 +41,7 @@ const b64url = bytes =>
     .replace(/\//g, "_")
     .replace(/=+$/g, "");
 
-const hash = async value =>
+const hash = valor asíncrono =>
   b64url(
     await crypto.subtle.digest(
       "SHA-256",
@@ -54,33 +54,33 @@ const randomToken = () =>
 
 const cleanUser = u => u && ({
   id: u.id,
-  username: u.username,
+  nombre de usuario: u.username,
   display_name: u.display_name,
   avatar_url: u.avatar_url || "",
   bio: u.bio || "",
   created_at: u.created_at
 });
 
-async function passwordHash(password, salt) {
+función asíncrona passwordHash(password, salt) {
   const material = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(password),
     "PBKDF2",
-    false,
+    falso,
     ["deriveBits"]
   );
 
   const bits = await crypto.subtle.deriveBits({
-    name: "PBKDF2",
+    nombre: "PBKDF2",
     salt: new TextEncoder().encode(salt),
-    iterations: 100000,
+    iteraciones: 100000,
     hash: "SHA-256"
   }, material, 256);
 
   return b64url(bits);
 }
 
-async function body(req) {
+cuerpo de la función asíncrona(req) {
   try {
     return await req.json();
   } catch {
@@ -94,15 +94,15 @@ function bearer(req) {
 }
 
 // ============================================================
-// DATABASE / MIGRATIONS
+// BASE DE DATOS / MIGRACIONES
 // ============================================================
 
-async function addColumn(env, table, column, definition) {
+función asíncrona addColumn(env, tabla, columna, definición) {
   const info = await env.DB.prepare(
     `PRAGMA table_info(${table})`
   ).all();
 
-  const columns = info.results || [];
+  const columnas = info.resultados || [];
 
   if (!columns.some(c => c.name === column)) {
     await env.DB.prepare(
@@ -111,126 +111,126 @@ async function addColumn(env, table, column, definition) {
   }
 }
 
-async function ensureSchema(env) {
-  if (!env.DB) throw new Error("Falta el binding D1 DB.");
+función asíncrona ensureSchema(env) {
+  if (!env.DB) throw new Error("Falta el enlace D1 DB.");
 
-  const statements = [
+  declaraciones constantes = [
 
 `CREATE TABLE IF NOT EXISTS users (
- id TEXT PRIMARY KEY,
- username TEXT UNIQUE NOT NULL,
- display_name TEXT NOT NULL,
- password_salt TEXT NOT NULL,
- password_hash TEXT NOT NULL,
- avatar_url TEXT DEFAULT '',
- bio TEXT DEFAULT '',
- created_at INTEGER NOT NULL
+ id CLAVE PRIMARIA DE TEXTO,
+ nombre de usuario TEXTO ÚNICO NO NULO,
+ nombre_para_mostrar TEXTO NO NULO,
+ contraseña_sal TEXTO NO NULO,
+ hash de contraseña TEXTO NO NULO,
+ avatar_url TEXTO PREDETERMINADO '',
+ bio TEXTO PREDETERMINADO '',
+ creado_en ENTERO NO NULO
 )`,
 
 `CREATE TABLE IF NOT EXISTS sessions (
- token_hash TEXT PRIMARY KEY,
- user_id TEXT NOT NULL,
- expires_at INTEGER NOT NULL
+ token_hash CLAVE PRIMARIA DE TEXTO,
+ user_id TEXTO NO NULO,
+ expira_en INTEGER NO NULO
 )`,
 
 `CREATE TABLE IF NOT EXISTS contacts (
- user_id TEXT NOT NULL,
- contact_id TEXT NOT NULL,
- created_at INTEGER NOT NULL,
- PRIMARY KEY(user_id, contact_id)
+ user_id TEXTO NO NULO,
+ contact_id TEXTO NO NULO,
+ creado_en ENTERO NO NULO,
+ CLAVE PRIMARIA(user_id, contact_id)
 )`,
 
 `CREATE TABLE IF NOT EXISTS blocks (
- user_id TEXT NOT NULL,
- blocked_id TEXT NOT NULL,
- created_at INTEGER NOT NULL,
- PRIMARY KEY(user_id, blocked_id)
+ user_id TEXTO NO NULO,
+ blocked_id TEXTO NO NULO,
+ creado_en ENTERO NO NULO,
+ CLAVE PRIMARIA(user_id, blocked_id)
 )`,
 
-`CREATE TABLE IF NOT EXISTS conversations (
- id TEXT PRIMARY KEY,
- type TEXT NOT NULL,
- title TEXT DEFAULT '',
- avatar_url TEXT DEFAULT '',
- created_by TEXT NOT NULL,
- created_at INTEGER NOT NULL,
- updated_at INTEGER NOT NULL
+`CREATE TABLE IF NOT EXISTS conversaciones (
+ id CLAVE PRIMARIA DE TEXTO,
+ tipo TEXTO NO NULO,
+ título TEXTO PREDETERMINADO '',
+ avatar_url TEXTO PREDETERMINADO '',
+ creado_por TEXTO NO NULO,
+ creado_en ENTERO NO NULO,
+ actualizado_en ENTERO NO NULO
 )`,
 
 `CREATE TABLE IF NOT EXISTS conversation_members (
- conversation_id TEXT NOT NULL,
- user_id TEXT NOT NULL,
- role TEXT DEFAULT 'member',
- joined_at INTEGER NOT NULL,
- PRIMARY KEY(conversation_id, user_id)
+ conversation_id TEXTO NO NULO,
+ user_id TEXTO NO NULO,
+ rol TEXTO PREDETERMINADO 'miembro',
+ unido_en ENTERO NO NULO,
+ CLAVE PRIMARIA(conversation_id, user_id)
 )`,
 
 `CREATE TABLE IF NOT EXISTS conversation_hides (
- conversation_id TEXT NOT NULL,
- user_id TEXT NOT NULL,
- hidden_at INTEGER NOT NULL,
- PRIMARY KEY(conversation_id, user_id)
+ conversation_id TEXTO NO NULO,
+ user_id TEXTO NO NULO,
+ oculto_en ENTERO NO NULO,
+ CLAVE PRIMARIA(conversation_id, user_id)
 )`,
 
 `CREATE TABLE IF NOT EXISTS messages (
- id TEXT PRIMARY KEY,
- conversation_id TEXT NOT NULL,
- sender_id TEXT NOT NULL,
- kind TEXT NOT NULL DEFAULT 'text',
- content TEXT DEFAULT '',
- media_key TEXT DEFAULT '',
- created_at INTEGER NOT NULL,
- edited_at INTEGER,
- deleted_at INTEGER
+ id CLAVE PRIMARIA DE TEXTO,
+ conversation_id TEXTO NO NULO,
+ sender_id TEXTO NO NULO,
+ tipo TEXTO NO NULO PREDETERMINADO 'texto',
+ contenido TEXTO PREDETERMINADO '',
+ media_key TEXTO PREDETERMINADO '',
+ creado_en ENTERO NO NULO,
+ editado_en_ENTERO,
+ eliminado_en_ENTERO
 )`,
 
 `CREATE TABLE IF NOT EXISTS message_receipts (
- message_id TEXT NOT NULL,
- user_id TEXT NOT NULL,
- delivered_at INTEGER,
+ message_id TEXTO NO NULO,
+ user_id TEXTO NO NULO,
+ entregado_en_ENTERO,
  read_at INTEGER,
- PRIMARY KEY(message_id, user_id)
+ CLAVE PRIMARIA(message_id, user_id)
 )`,
 
 `CREATE TABLE IF NOT EXISTS statuses (
- id TEXT PRIMARY KEY,
- user_id TEXT NOT NULL,
- kind TEXT NOT NULL,
- media_key TEXT DEFAULT '',
- text TEXT DEFAULT '',
- created_at INTEGER NOT NULL,
- expires_at INTEGER NOT NULL,
- privacy TEXT NOT NULL DEFAULT 'contacts'
+ id CLAVE PRIMARIA DE TEXTO,
+ user_id TEXTO NO NULO,
+ tipo TEXTO NO NULO,
+ media_key TEXTO PREDETERMINADO '',
+ texto TEXTO PREDETERMINADO '',
+ creado_en ENTERO NO NULO,
+ expira_en ENTERO NO NULO,
+ privacidad TEXTO NO NULO PREDETERMINADO 'contactos'
 )`,
 
 `CREATE TABLE IF NOT EXISTS status_views (
- status_id TEXT NOT NULL,
- viewer_id TEXT NOT NULL,
- viewed_at INTEGER NOT NULL,
- PRIMARY KEY(status_id, viewer_id)
+ status_id TEXTO NO NULO,
+ viewer_id TEXTO NO NULO,
+ visto_en ENTERO NO NULO,
+ CLAVE PRIMARIA(status_id, viewer_id)
 )`,
 
 `CREATE TABLE IF NOT EXISTS status_recipients (
- status_id TEXT NOT NULL,
- user_id TEXT NOT NULL,
- PRIMARY KEY(status_id, user_id)
+ status_id TEXTO NO NULO,
+ user_id TEXTO NO NULO,
+ CLAVE PRIMARIA(status_id, user_id)
 )`,
 
 `CREATE TABLE IF NOT EXISTS push_subscriptions (
- id TEXT PRIMARY KEY,
- user_id TEXT NOT NULL,
- endpoint TEXT NOT NULL,
- p256dh TEXT NOT NULL,
- auth TEXT NOT NULL,
- created_at INTEGER NOT NULL
+ id CLAVE PRIMARIA DE TEXTO,
+ user_id TEXTO NO NULO,
+ punto final TEXTO NO NULO,
+ p256dh TEXTO NO NULO,
+ TEXTO DE AUTORIZACIÓN NO NULO,
+ creado_en ENTERO NO NULO
 )`,
 
 `CREATE TABLE IF NOT EXISTS media_files (
- media_key TEXT PRIMARY KEY,
- owner_id TEXT NOT NULL,
- content_type TEXT NOT NULL,
- size INTEGER NOT NULL,
- created_at INTEGER NOT NULL
+ media_key CLAVE PRIMARIA DE TEXTO,
+ ID_propietario TEXTO NO NULO,
+ tipo_de_contenido TEXTO NO NULO,
+ tamaño ENTERO NO NULO,
+ creado_en ENTERO NO NULO
 )`,
 
 `CREATE INDEX IF NOT EXISTS idx_messages_conversation
@@ -253,73 +253,73 @@ async function ensureSchema(env) {
 
   ];
 
-  for (const sql of statements) {
+  para (const sql de sentencias) {
     await env.DB.prepare(sql).run();
   }
 
   // Migraciones aditivas para instalaciones anteriores.
   await addColumn(env, "users", "avatar_url", "TEXT DEFAULT ''");
   await addColumn(env, "users", "bio", "TEXT DEFAULT ''");
-  await addColumn(env, "conversations", "avatar_url", "TEXT DEFAULT ''");
+  await addColumn(env, "conversaciones", "avatar_url", "TEXTO PREDETERMINADO ''");
   await addColumn(env, "messages", "edited_at", "INTEGER");
   await addColumn(env, "messages", "deleted_at", "INTEGER");
-  await addColumn(env, "statuses", "privacy", "TEXT DEFAULT 'contacts'");
+  await addColumn(env, "estados", "privacidad", "TEXTO PREDETERMINADO 'contactos'");
 }
 
 // ============================================================
-// AUTHENTICATION
+// AUTENTICACIÓN
 // ============================================================
 
-async function auth(req, env) {
+función asíncrona auth(req, env) {
   let token = bearer(req);
 
-  if (
+  si (
     !token &&
-    new URL(req.url).pathname === "/api/realtime"
+    nueva URL(req.url).pathname === "/api/realtime"
   ) {
     token = new URL(req.url).searchParams.get("token") || "";
   }
 
-  if (!token) return null;
+  Si (!token) devuelve null;
 
   const tokenHash = await hash(token);
 
   return await env.DB.prepare(`
     SELECT u.*
-    FROM sessions s
-    JOIN users u ON u.id = s.user_id
-    WHERE s.token_hash = ?
-      AND s.expires_at > ?
+    DE sesiones s
+    UNIR usuarios u EN u.id = s.user_id
+    DONDE s.token_hash = ?
+      Y s.expires_at > ?
   `).bind(tokenHash, now()).first();
 }
 
-async function createSession(user, env) {
+función asíncrona createSession(usuario, entorno) {
   const token = randomToken();
 
   await env.DB.prepare(`
-    INSERT INTO sessions(token_hash, user_id, expires_at)
-    VALUES(?,?,?)
+    INSERTAR EN sessions(token_hash, user_id, expires_at)
+    VALORES(?,?,?)
   `).bind(
     await hash(token),
     user.id,
-    now() + 30 * DAY
+    ahora() + 30 * DÍA
   ).run();
 
-  return token;
+  token de retorno;
 }
 
-async function isMember(env, conversationId, userId) {
-  return !!(await env.DB.prepare(`
-    SELECT 1 FROM conversation_members
-    WHERE conversation_id = ? AND user_id = ?
+función asíncrona isMember(env, conversationId, userId) {
+  ¡¡regresar!!(await env.DB.prepare(`
+    SELECCIONAR 1 DE conversation_members
+    DONDE conversation_id = ? Y user_id = ?
   `).bind(conversationId, userId).first());
 }
 
-async function blockedEitherWay(env, a, b) {
-  return !!(await env.DB.prepare(`
-    SELECT 1 FROM blocks
-    WHERE (user_id = ? AND blocked_id = ?)
-       OR (user_id = ? AND blocked_id = ?)
+función asíncrona blockedEitherWay(env, a, b) {
+  ¡¡regresar!!(await env.DB.prepare(`
+    SELECCIONAR 1 DE bloques
+    DONDE (user_id = ? Y blocked_id = ?)
+       O (user_id = ? Y blocked_id = ?)
   `).bind(a, b, b, a).first());
 }
 
@@ -327,29 +327,29 @@ async function blockedEitherWay(env, a, b) {
 // MEDIA HELPERS
 // ============================================================
 
-// Las fotos de perfil son visibles a otros usuarios.
+// Las fotos de perfil son visibles para otros usuarios.
 // Solo se permite acceso público a archivos que estén actualmente
 // guardados como avatar_url; el resto de R2 continúa protegido.
-async function isRegisteredAvatar(env, key, requestUrl) {
+función asíncrona isRegisteredAvatar(env, key, requestUrl) {
   const base = new URL(requestUrl).origin + "/api/media/";
   const encoded = base + encodeURIComponent(key);
-  const raw = base + key;
+  const raw = base + clave;
 
-  const found = await env.DB.prepare(`
-    SELECT 1 FROM users
-    WHERE avatar_url = ? OR avatar_url = ?
-    LIMIT 1
+  const encontrado = esperar env.DB.prepare(`
+    SELECCIONAR 1 DE usuarios
+    DONDE avatar_url = ? O avatar_url = ?
+    LÍMITE 1
   `).bind(encoded, raw).first();
 
-  return !!found;
+  ¡¡encontrado!!
 }
 
-async function serveMedia(env, key, publicAvatar = false) {
+función asíncrona serveMedia(env, key, publicAvatar = false) {
   const obj = await env.MEDIA.get(key);
 
   if (!obj) return err("Archivo no encontrado.", 404);
 
-  const headers = new Headers(CORS);
+  const encabezados = nuevo Encabezados(CORS);
   obj.writeHttpMetadata(headers);
   headers.set("Cache-Control", publicAvatar ? "public, max-age=300" : "private, no-store");
   headers.set("X-Content-Type-Options", "nosniff");
@@ -358,22 +358,22 @@ async function serveMedia(env, key, publicAvatar = false) {
 }
 
 // ============================================================
-// REALTIME BROADCAST
+// TRANSMISIÓN EN TIEMPO REAL
 // ============================================================
 
-async function broadcast(env, conversationId, event) {
+función asíncrona broadcast(env, conversationId, event) {
   if (!env.CHAT) return;
 
   const id = env.CHAT.idFromName(
-    "conversation:" + conversationId
+    "conversación:" + conversationId
   );
 
   const stub = env.CHAT.get(id);
 
   await stub.fetch("https://chat.internal/broadcast", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(event)
+    método: "POST",
+    encabezados: { "Content-Type": "application/json" },
+    cuerpo: JSON.stringify(evento)
   });
 }
 
@@ -381,91 +381,91 @@ async function broadcast(env, conversationId, event) {
 // LIN CHAT - SISTEMA DE NOTIFICACIONES WEB PUSH
 // ============================================================
 
-const fromB64url = value => {
-  const s = String(value || "")
+const fromB64url = valor => {
+  const s = String(valor || "")
     .replace(/-/g, "+")
     .replace(/_/g, "/");
 
   const padded = s + "=".repeat((4 - s.length % 4) % 4);
 
   return Uint8Array.from(
-    atob(padded),
+    atob(relleno),
     c => c.charCodeAt(0)
   );
 };
 
 const toB64url = bytes => b64url(bytes);
 
-const concatBytes = (...parts) => {
+const concatBytes = (...partes) => {
   const size = parts.reduce((n, p) => n + p.length, 0);
   const out = new Uint8Array(size);
-  let offset = 0;
+  sea ​​desplazamiento = 0;
 
-  for (const part of parts) {
+  para (const parte de partes) {
     out.set(part, offset);
     offset += part.length;
   }
 
-  return out;
+  devolver salida;
 };
 
-const utf8 = value => new TextEncoder().encode(value);
+const utf8 = valor => nuevo TextEncoder().encode(valor);
 
-async function hmacSha256(keyBytes, data) {
+función asíncrona hmacSha256(keyBytes, data) {
   const key = await crypto.subtle.importKey(
     "raw",
-    keyBytes,
+    bytes clave,
     {
-      name: "HMAC",
+      nombre: "HMAC",
       hash: "SHA-256"
     },
-    false,
+    falso,
     ["sign"]
   );
 
   return new Uint8Array(
-    await crypto.subtle.sign("HMAC", key, data)
+    esperar crypto.subtle.sign("HMAC", clave, datos)
   );
 }
 
-async function hkdfExpand(prk, info, length) {
+función asíncrona hkdfExpand(prk, info, length) {
   let previous = new Uint8Array(0);
   let output = new Uint8Array(0);
-  let counter = 1;
+  sea ​​contador = 1;
 
-  while (output.length < length) {
-    previous = await hmacSha256(
+  mientras (longitud de salida < longitud) {
+    anterior = esperar hmacSha256(
       prk,
       concatBytes(
-        previous,
-        info,
+        anterior,
+        información,
         new Uint8Array([counter++])
       )
     );
 
-    output = concatBytes(output, previous);
+    salida = concatBytes(salida, anterior);
   }
 
   return output.slice(0, length);
 }
 
-async function vapidAuthorization(endpoint, env) {
+función asíncrona vapidAuthorization(endpoint, env) {
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
     throw new Error("Faltan las claves VAPID.");
   }
 
-  const audience = new URL(endpoint).origin;
+  const audiencia = nueva URL(punto final).origen;
 
-  const header = toB64url(
+  const encabezado = toB64url(
     utf8(JSON.stringify({
-      typ: "JWT",
+      tipo: "JWT",
       alg: "ES256"
     }))
   );
 
   const claims = toB64url(
     utf8(JSON.stringify({
-      aud: audience,
+      aud: audiencia,
       exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60,
       sub: env.VAPID_SUBJECT || "mailto:admin@linchat.app"
     }))
@@ -475,7 +475,7 @@ async function vapidAuthorization(endpoint, env) {
 
   const pub = fromB64url(env.VAPID_PUBLIC_KEY);
 
-  if (pub.length !== 65) {
+  si (pub.length !== 65) {
     throw new Error("Clave pública VAPID inválida.");
   }
 
@@ -495,20 +495,20 @@ async function vapidAuthorization(endpoint, env) {
     "jwk",
     jwk,
     {
-      name: "ECDSA",
+      nombre: "ECDSA",
       namedCurve: "P-256"
     },
-    false,
+    falso,
     ["sign"]
   );
 
   const signature = new Uint8Array(
     await crypto.subtle.sign(
       {
-        name: "ECDSA",
+        nombre: "ECDSA",
         hash: "SHA-256"
       },
-      privateKey,
+      Clave privada,
       utf8(signingInput)
     )
   );
@@ -518,7 +518,7 @@ async function vapidAuthorization(endpoint, env) {
   return `vapid t=${jwt}, k=${env.VAPID_PUBLIC_KEY}`;
 }
 
-async function encryptPushPayload(subscription, payload) {
+función asíncrona encryptPushPayload(suscripción, carga útil) {
   const uaPublic = fromB64url(subscription.p256dh);
   const authSecret = fromB64url(subscription.auth);
 
@@ -530,27 +530,27 @@ async function encryptPushPayload(subscription, payload) {
     "raw",
     uaPublic,
     {
-      name: "ECDH",
+      nombre: "ECDH",
       namedCurve: "P-256"
     },
-    false,
+    falso,
     []
   );
 
   const localKeys = await crypto.subtle.generateKey(
     {
-      name: "ECDH",
+      nombre: "ECDH",
       namedCurve: "P-256"
     },
-    true,
+    verdadero,
     ["deriveBits"]
   );
 
   const shared = new Uint8Array(
     await crypto.subtle.deriveBits(
       {
-        name: "ECDH",
-        public: receiverKey
+        nombre: "ECDH",
+        público: receiverKey
       },
       localKeys.privateKey,
       256
@@ -566,7 +566,7 @@ async function encryptPushPayload(subscription, payload) {
 
   const authPrk = await hmacSha256(
     authSecret,
-    shared
+    compartido
   );
 
   const keyInfo = concatBytes(
@@ -607,115 +607,115 @@ async function encryptPushPayload(subscription, payload) {
   const aesKey = await crypto.subtle.importKey(
     "raw",
     cek,
-    { name: "AES-GCM" },
-    false,
+    { nombre: "AES-GCM" },
+    falso,
     ["encrypt"]
   );
 
-  const cipher = new Uint8Array(
+  const cifrado = nuevo Uint8Array(
     await crypto.subtle.encrypt(
       {
-        name: "AES-GCM",
+        nombre: "AES-GCM",
         iv: nonce,
         tagLength: 128
       },
       aesKey,
-      plain
+      simple
     )
   );
 
   const recordSize = new Uint8Array([0, 0, 16, 0]);
 
   return concatBytes(
-    salt,
+    sal,
     recordSize,
     new Uint8Array([localPublic.length]),
     localPublic,
-    cipher
+    cifrado
   );
 }
 
-async function sendWebPush(subscription, payload, env) {
+función asíncrona sendWebPush(suscripción, carga útil, entorno) {
   const encrypted = await encryptPushPayload(
-    subscription,
-    payload
+    suscripción,
+    carga útil
   );
 
-  const authorization = await vapidAuthorization(
+  const autorización = esperar autorización vacía(
     subscription.endpoint,
     env
   );
 
-  const response = await fetch(subscription.endpoint, {
-    method: "POST",
+  const respuesta = esperar a obtener(suscripción.punto final, {
+    método: "POST",
 
-    headers: {
-      "Authorization": authorization,
+    encabezados: {
+      "Autorización": autorización,
       "TTL": "86400",
-      "Urgency": "high",
+      "Urgencia": "alta",
       "Content-Encoding": "aes128gcm",
       "Content-Type": "application/octet-stream"
     },
 
-    body: encrypted
+    cuerpo: cifrado
   });
 
-  if (response.status === 404 || response.status === 410) {
-    return { expired: true };
+  Si (respuesta.estado === 404 || respuesta.estado === 410) {
+    devolver { caducado: verdadero };
   }
 
   if (!response.ok) {
-    throw new Error(
+    lanzar nuevo error(
       `Error del servicio Push: ${response.status}`
     );
   }
 
-  return { sent: true };
+  devolver { enviado: verdadero };
 }
 
-async function notifyMessageRecipients(
+Función asíncrona notificarDestinatariosDelMensaje(
   env,
   recipientIds,
-  sender,
-  message,
+  remitente,
+  mensaje,
   conversationId
 ) {
-  if (
+  si (
     !env.VAPID_PUBLIC_KEY ||
     !env.VAPID_PRIVATE_KEY
   ) {
-    return;
+    devolver;
   }
 
-  const title = String(
+  const título = String(
     sender.display_name ||
     sender.username ||
     "Nuevo mensaje"
   ).slice(0, 80);
 
   let notificationBody =
-    message.kind === "image" ? "Te envió una foto" :
-    message.kind === "video" ? "Te envió un video" :
-    message.kind === "audio" ? "Te envió un audio" :
-    message.kind === "file" ? "Te envió un archivo" :
+    mensaje.kind === "imagen"? "Te envié una foto":
+    mensaje.kind === "vídeo"? "Te envié un vídeo":
+    mensaje.kind === "audio"? "Te envié un audio":
+    mensaje.kind === "archivo"? "Te envié un archivo":
     String(message.content || "Nuevo mensaje").slice(0, 140);
 
-  for (const recipientId of recipientIds) {
+  para (const recipientId de recipientIds) {
     const subscriptions = await env.DB.prepare(`
-      SELECT id, endpoint, p256dh, auth
+      SELECCIONAR id, endpoint, p256dh, auth
       FROM push_subscriptions
-      WHERE user_id = ?
+      DONDE user_id = ?
     `).bind(recipientId).all();
 
-    for (const subscription of subscriptions.results || []) {
+    para (const suscripción de subscriptions.results || []) {
       try {
-        const result = await sendWebPush(
-          subscription,
+        const resultado = esperar sendWebPush(
+          suscripción,
           {
-            title,
-            body: notificationBody,
+            título,
+            cuerpo: notificationBody,
             url: "/Reproductor/lin-chat/",
-            tag: `lin-chat-${conversationId}`,
+            etiqueta: `lin-chat-${conversationId}`,
             conversationId,
             senderId: sender.id
           },
@@ -724,8 +724,8 @@ async function notifyMessageRecipients(
 
         if (result.expired) {
           await env.DB.prepare(`
-            DELETE FROM push_subscriptions
-            WHERE id = ?
+            ELIMINAR DE push_subscriptions
+            DONDE id = ?
           `).bind(subscription.id).run();
         }
 
@@ -738,35 +738,47 @@ async function notifyMessageRecipients(
     }
   }
 }
+
 // ============================================================
-// MAIN API
+// API PRINCIPAL
 // ============================================================
 
-async function handle(req, env) {
-  const url = new URL(req.url);
-  const path = url.pathname;
-  const method = req.method;
+función asíncrona handle(req, env) {
+  const url = nueva URL(req.url);
+  const ruta = url.ruta;
+  const método = req.method;
 
-  if (method === "OPTIONS") {
+  si (método === "OPCIONES") {
     return new Response(null, { headers: CORS });
   }
 
   await ensureSchema(env);
 
-  // HEALTH
+  // SALUD
 
-  if (path === "/api/health" && method === "GET") {
+  si (ruta === "/api/health" && método === "GET") {
     return json({
-      ok: true,
-      service: "LIN CHAT API",
-      time: now(),
-      database: !!env.DB,
+      ok: verdadero,
+      servicio: "API de chat LIN",
+      tiempo: ahora(),
+      base de datos: !!env.DB,
       media: !!env.MEDIA,
-      realtime: !!env.CHAT
+      tiempo real: !!env.CHAT
     });
   }
 
-  // REGISTER
+  // ==========================================================
+  // CLAVE PÚBLICA VAPID - NO REQUIERE INICIAR SESIÓN
+  // ==========================================================
+
+  if (path === "/api/push/public-key" && method === "GET") {
+    return json({
+      ok: verdadero,
+      publicKey: env.VAPID_PUBLIC_KEY || ""
+    });
+  }
+
+  // REGISTRARSE
 
   if (path === "/api/register" && method === "POST") {
     const b = await body(req);
@@ -777,49 +789,49 @@ async function handle(req, env) {
 
     const password = String(b.password || "");
 
-    if (display.length < 2) {
+    Si (display.length < 2) {
       return err("Escribe un nombre de al menos 2 caracteres.");
     }
 
-    if (password.length < 8) {
+    Si (password.length < 8) {
       return err("La contraseña debe tener al menos 8 caracteres.");
     }
 
-    const salt = randomToken();
+    const sal = token aleatorio();
     const pwh = await passwordHash(password, salt);
 
     let userId = "";
     let username = "";
     let created = false;
 
-    for (let i = 0; i < 12; i++) {
+    para (sea i = 0; i < 12; i++) {
       userId = uid();
 
-      username =
+      nombre de usuario =
         "lin_" +
         Math.floor(1000 + Math.random() * 9000) +
         Math.random().toString(36).slice(2, 5);
 
       try {
         await env.DB.prepare(`
-          INSERT INTO users(
-            id, username, display_name,
-            password_salt, password_hash, created_at
+          INSERTAR EN usuarios(
+            id, nombre de usuario, nombre para mostrar,
+            contraseña_sal, contraseña_hash, creado_en
           )
-          VALUES(?,?,?,?,?,?)
+          VALORES(?,?,?,?,?,?)
         `).bind(
           userId,
-          username,
-          display,
-          salt,
+          nombre de usuario,
+          mostrar,
+          sal,
           pwh,
-          now()
+          ahora()
         ).run();
 
-        created = true;
+        creado = verdadero;
         break;
-      } catch (e) {
-        if (i === 11) throw e;
+      } capturar (e) {
+        si (i === 11) lanzar e;
       }
     }
 
@@ -827,20 +839,20 @@ async function handle(req, env) {
       return err("No se pudo crear el usuario. Intenta nuevamente.", 500);
     }
 
-    const user = await env.DB.prepare(
+    const usuario = esperar env.DB.prepare(
       "SELECT * FROM users WHERE id = ?"
     ).bind(userId).first();
 
     const token = await createSession(user, env);
 
     return json({
-      ok: true,
+      ok: verdadero,
       token,
-      user: cleanUser(user)
+      usuario: cleanUser(usuario)
     }, 201);
   }
 
-  // LOGIN
+  // INICIAR SESIÓN
 
   if (path === "/api/login" && method === "POST") {
     const b = await body(req);
@@ -852,40 +864,40 @@ async function handle(req, env) {
 
     const password = String(b.password || "");
 
-    const user = await env.DB.prepare(`
-      SELECT * FROM users
-      WHERE lower(username) = ?
+    const usuario = await env.DB.prepare(`
+      SELECCIONAR * DE usuarios
+      DONDE lower(username) = ?
     `).bind(username).first();
 
-    if (
-      !user ||
-      await passwordHash(password, user.password_salt) !==
-      user.password_hash
+    si (
+      !usuario ||
+      esperar passwordHash(password, user.password_salt) !==
+      usuario.hash_contraseña
     ) {
-      return err("Usuario o contraseña incorrectos.", 401);
+      return err("Usuario o contraseñas incorrectas.", 401);
     }
 
     const token = await createSession(user, env);
 
     return json({
-      ok: true,
+      ok: verdadero,
       token,
-      user: cleanUser(user)
+      usuario: cleanUser(usuario)
     });
   }
 
   // Permitir ver únicamente avatares registrados sin token.
   // Esto permite que <img src="avatar_url"> funcione en otros móviles.
-  if (
+  si (
     path.startsWith("/api/media/") &&
-    method === "GET" &&
+    método === "GET" &&
     env.MEDIA
   ) {
     const publicKey = decodeURIComponent(
       path.slice("/api/media/".length)
     );
 
-    if (
+    si (
       publicKey &&
       await isRegisteredAvatar(env, publicKey, req.url)
     ) {
@@ -893,11 +905,11 @@ async function handle(req, env) {
     }
   }
 
-  const user = await auth(req, env);
+  const usuario = await auth(req, env);
 
-  if (path === "/api/me" && method === "GET") {
-    return user
-      ? json({ ok: true, user: cleanUser(user) })
+  si (ruta === "/api/me" && método === "GET") {
+    devolver usuario
+      json({ ok: true, user: cleanUser(user) })
       : err("No autorizado.", 401);
   }
 
@@ -906,7 +918,7 @@ async function handle(req, env) {
 
     if (token) {
       await env.DB.prepare(
-        "DELETE FROM sessions WHERE token_hash = ?"
+        "ELIMINAR DE sesiones DONDE token_hash = ?"
       ).bind(await hash(token)).run();
     }
 
@@ -917,16 +929,16 @@ async function handle(req, env) {
     return err("Inicia sesión para continuar.", 401);
   }
 
-  const me = user.id;
+  const yo = usuario.id;
 
   // ==========================================================
-  // PROFILE
+  // PERFIL
   // ==========================================================
 
   if (path === "/api/profile" && method === "PATCH") {
     const b = await body(req);
 
-    const name = String(
+    const nombre = String(
       b.display_name ?? user.display_name
     ).trim().slice(0, 40);
 
@@ -938,33 +950,33 @@ async function handle(req, env) {
       b.avatar_url ?? user.avatar_url ?? ""
     ).slice(0, 500);
 
-    if (name.length < 2) {
+    Si (name.length < 2) {
       return err("El nombre debe tener al menos 2 caracteres.");
     }
 
-    // Evitar guardar URLs arbitrarias como avatar.
-    if (avatar && !/^https?:\/\//i.test(avatar)) {
+    // Evitar guardar URL arbitrarias como avatar.
+    si (avatar && !/^https?:\/\//i.test(avatar)) {
       return err("La dirección de la foto de perfil no es válida.");
     }
 
     await env.DB.prepare(`
-      UPDATE users
-      SET display_name = ?, bio = ?, avatar_url = ?
-      WHERE id = ?
-    `).bind(name, bio, avatar, me).run();
+      ACTUALIZAR usuarios
+      ESTABLECER display_name = ?, bio = ?, avatar_url = ?
+      DONDE id = ?
+    `).bind(nombre, biografía, avatar, yo).run();
 
-    const updated = await env.DB.prepare(
+    const actualizado = esperar env.DB.prepare(
       "SELECT * FROM users WHERE id = ?"
     ).bind(me).first();
 
     return json({
-      ok: true,
-      user: cleanUser(updated)
+      ok: verdadero,
+      usuario: cleanUser(actualizado)
     });
   }
 
   // ==========================================================
-  // USER SEARCH
+  // BÚSQUEDA DE USUARIO
   // ==========================================================
 
   if (path === "/api/users/search" && method === "GET") {
@@ -973,41 +985,41 @@ async function handle(req, env) {
       .replace(/^@/, "")
       .toLowerCase();
 
-    if (q.length < 3) {
+    si (q.length < 3) {
       return err("Escribe al menos 3 caracteres.");
     }
 
-    const found = await env.DB.prepare(`
-      SELECT id, username, display_name, avatar_url, bio
-      FROM users
-      WHERE lower(username) LIKE ?
-        AND id <> ?
-      LIMIT 20
+    const encontrado = esperar env.DB.prepare(`
+      SELECCIONAR id, nombre_de_usuario, nombre_para_mostrar, URL_del_avatar, biografía
+      DE los usuarios
+      DONDE lower(username) LIKE ?
+        Y id <> ?
+      LÍMITE 20
     `).bind("%" + q + "%", me).all();
 
     return json({
-      ok: true,
-      users: found.results || []
+      ok: verdadero,
+      usuarios: resultados encontrados || []
     });
   }
 
   // ==========================================================
-  // CONTACTS
+  // CONTACTOS
   // ==========================================================
 
   if (path === "/api/contacts" && method === "GET") {
     const r = await env.DB.prepare(`
-      SELECT u.id, u.username, u.display_name,
+      SELECCIONAR u.id, u.username, u.display_name,
              u.avatar_url, u.bio, c.created_at
-      FROM contacts c
-      JOIN users u ON u.id = c.contact_id
-      WHERE c.user_id = ?
-      ORDER BY u.display_name
+      DE contactos c
+      UNIR usuarios u EN u.id = c.contact_id
+      DONDE c.user_id = ?
+      ORDENAR POR u.display_name
     `).bind(me).all();
 
     return json({
-      ok: true,
-      contacts: r.results || []
+      ok: verdadero,
+      contactos: r.resultados || []
     });
   }
 
@@ -1023,51 +1035,51 @@ async function handle(req, env) {
       "SELECT id FROM users WHERE lower(username) = ?"
     ).bind(username).first();
 
-    if (!target || target.id === me) {
+    si (!objetivo || target.id === yo) {
       return err("No se encontró ese usuario.");
     }
 
-    if (await blockedEitherWay(env, me, target.id)) {
+    si (esperar bloqueadoEitherWay(env, me, target.id)) {
       return err("No se puede agregar este contacto.");
     }
 
     await env.DB.prepare(`
-      INSERT OR IGNORE INTO contacts(user_id, contact_id, created_at)
-      VALUES(?,?,?)
+      INSERTAR O IGNORAR EN contactos(user_id, contact_id, created_at)
+      VALORES(?,?,?)
     `).bind(me, target.id, now()).run();
 
     return json({ ok: true });
   }
 
-  if (
+  si (
     path.startsWith("/api/contacts/") &&
-    method === "DELETE"
+    método === "ELIMINAR"
   ) {
     const id = path.split("/").pop();
 
     await env.DB.prepare(`
-      DELETE FROM contacts
-      WHERE user_id = ? AND contact_id = ?
+      ELIMINAR DE contactos
+      DONDE user_id = ? Y contact_id = ?
     `).bind(me, id).run();
 
     return json({ ok: true });
   }
 
   // ==========================================================
-  // BLOCKS
+  // BLOQUES
   // ==========================================================
 
   if (path === "/api/blocks" && method === "GET") {
     const r = await env.DB.prepare(`
-      SELECT u.id, u.username, u.display_name, u.avatar_url
-      FROM blocks b
-      JOIN users u ON u.id = b.blocked_id
-      WHERE b.user_id = ?
+      SELECCIONAR u.id, u.username, u.display_name, u.avatar_url
+      Desde bloques b
+      UNIR usuarios u EN u.id = b.blocked_id
+      DONDE b.user_id = ?
     `).bind(me).all();
 
     return json({
-      ok: true,
-      blocks: r.results || []
+      ok: verdadero,
+      bloques: r.resultados || []
     });
   }
 
@@ -1075,43 +1087,43 @@ async function handle(req, env) {
     const b = await body(req);
 
     const target = await env.DB.prepare(`
-      SELECT id FROM users WHERE lower(username) = ?
+      SELECCIONAR id DE usuarios DONDE lower(username) = ?
     `).bind(
       String(b.username || "").replace(/^@/, "").toLowerCase()
     ).first();
 
-    if (!target || target.id === me) {
+    si (!objetivo || target.id === yo) {
       return err("Usuario no encontrado.");
     }
 
     await env.DB.prepare(`
-      INSERT OR IGNORE INTO blocks(user_id, blocked_id, created_at)
-      VALUES(?,?,?)
+      INSERTAR O IGNORAR EN blocks(user_id, blocked_id, created_at)
+      VALORES(?,?,?)
     `).bind(me, target.id, now()).run();
 
     await env.DB.prepare(`
-      DELETE FROM contacts
-      WHERE (user_id = ? AND contact_id = ?)
-         OR (user_id = ? AND contact_id = ?)
+      ELIMINAR DE contactos
+      DONDE (user_id = ? Y contact_id = ?)
+         O (user_id = ? Y contact_id = ?)
     `).bind(me, target.id, target.id, me).run();
 
     return json({ ok: true });
   }
 
-  if (
+  si (
     path.startsWith("/api/blocks/") &&
-    method === "DELETE"
+    método === "ELIMINAR"
   ) {
     await env.DB.prepare(`
-      DELETE FROM blocks
-      WHERE user_id = ? AND blocked_id = ?
+      ELIMINAR DE bloques
+      DONDE user_id = ? Y blocked_id = ?
     `).bind(me, path.split("/").pop()).run();
 
     return json({ ok: true });
   }
 
   // ==========================================================
-  // CONVERSATIONS
+  // CONVERSACIONES
   // ==========================================================
 
   if (path === "/api/conversations" && method === "GET") {
@@ -1122,55 +1134,55 @@ async function handle(req, env) {
         other_u.display_name AS other_display_name,
         other_u.avatar_url AS other_avatar_url,
         (
-          SELECT m.content
-          FROM messages m
-          WHERE m.conversation_id = c.id
-            AND m.deleted_at IS NULL
-          ORDER BY m.created_at DESC
-          LIMIT 1
+          SELECCIONAR m.content
+          Desde mensajes m
+          DONDE m.conversation_id = c.id
+            Y m.deleted_at ES NULO
+          ORDENAR POR m.created_at DESC
+          LÍMITE 1
         ) AS last_message,
         (
           SELECT m.created_at
-          FROM messages m
-          WHERE m.conversation_id = c.id
-            AND m.deleted_at IS NULL
-          ORDER BY m.created_at DESC
-          LIMIT 1
+          Desde mensajes m
+          DONDE m.conversation_id = c.id
+            Y m.deleted_at ES NULO
+          ORDENAR POR m.created_at DESC
+          LÍMITE 1
         ) AS last_at
-      FROM conversations c
-      JOIN conversation_members cm
+      DE conversaciones c
+      UNIRSE a la conversación de los miembros cm
         ON cm.conversation_id = c.id
-      LEFT JOIN conversation_members other_cm
+      IZQUIERDA UNIRSE conversación_miembros otro_cm
         ON other_cm.conversation_id = c.id
-        AND c.type = 'private'
-        AND other_cm.user_id <> ?
-      LEFT JOIN users other_u
+        Y c.type = 'privado'
+        Y other_cm.user_id <> ?
+      IZQUIERDA UNIR usuarios otro_u
         ON other_u.id = other_cm.user_id
-      WHERE cm.user_id = ?
-        AND NOT EXISTS (
-          SELECT 1 FROM conversation_hides h
-          WHERE h.conversation_id = c.id
-            AND h.user_id = ?
+      DONDE cm.user_id = ?
+        Y NO EXISTE (
+          SELECCIONAR 1 DE conversation_hides h
+          DONDE h.conversation_id = c.id
+            Y h.user_id = ?
         )
-      ORDER BY COALESCE(last_at, c.updated_at) DESC
+      ORDENAR POR COALESCE(last_at, c.updated_at) DESC
     `).bind(me, me, me).all();
 
     // Deduplicar visualmente chats privados antiguos por usuario.
     // No se elimina ningún registro ni mensaje de D1.
     const seenPrivate = new Set();
-    const conversations = [];
+    const conversaciones = [];
 
-    for (const conv of (r.results || [])) {
-      if (conv.type === "private" && conv.other_user_id) {
+    para (const conv de (r.resultados || [])) {
+      si (conv.type === "private" && conv.other_user_id) {
         if (seenPrivate.has(conv.other_user_id)) continue;
         seenPrivate.add(conv.other_user_id);
       }
-      conversations.push(conv);
+      conversaciones.push(conv);
     }
 
     return json({
-      ok: true,
-      conversations
+      ok: verdadero,
+      conversaciones
     });
   }
 
@@ -1187,7 +1199,7 @@ async function handle(req, env) {
         )]
       : [];
 
-    if (type === "private" && members.length !== 1) {
+    si (tipo === "privado" && longitud de miembros !== 1) {
       return err("Para un chat privado indica un único usuario.");
     }
 
@@ -1195,8 +1207,8 @@ async function handle(req, env) {
       return err("Un grupo necesita entre 1 y 99 integrantes.");
     }
 
-    for (const member of members) {
-      const exists = await env.DB.prepare(
+    para (const miembro de miembros) {
+      const existe = esperar env.DB.prepare(
         "SELECT id FROM users WHERE id = ?"
       ).bind(member).first();
 
@@ -1205,89 +1217,89 @@ async function handle(req, env) {
       }
     }
 
-    if (
-      type === "private" &&
-      await blockedEitherWay(env, me, members[0])
+    si (
+      tipo === "privado" &&
+      esperar bloqueadoDeTodasLasVidas(env, me, members[0])
     ) {
       return err("No puedes iniciar este chat.");
     }
 
     // Reutilizar chat privado existente y volver a mostrarlo
     // si este usuario lo había ocultado anteriormente.
-    if (type === "private") {
+    si (tipo === "privado") {
       const existing = await env.DB.prepare(`
-        SELECT c.id, c.type, c.title, c.created_at
-        FROM conversations c
-        JOIN conversation_members a
+        SELECCIONAR c.id, c.type, c.title, c.created_at
+        DE conversaciones c
+        UNIRSE a la conversación de los miembros
           ON a.conversation_id = c.id AND a.user_id = ?
-        JOIN conversation_members b
+        UNIRSE a la conversación de los miembros b
           ON b.conversation_id = c.id AND b.user_id = ?
-        WHERE c.type = 'private'
-          AND (
-            SELECT COUNT(*)
+        DONDE c.type = 'private'
+          Y (
+            SELECCIONAR CONTAR(*)
             FROM conversation_members x
-            WHERE x.conversation_id = c.id
+            DONDE x.conversation_id = c.id
           ) = 2
-        ORDER BY c.updated_at DESC
-        LIMIT 1
+        ORDENAR POR c.actualizado_en DESC
+        LÍMITE 1
       `).bind(me, members[0]).first();
 
       if (existing) {
         await env.DB.prepare(`
-          DELETE FROM conversation_hides
-          WHERE conversation_id = ? AND user_id = ?
+          ELIMINAR DE conversation_hides
+          DONDE conversation_id = ? Y user_id = ?
         `).bind(existing.id, me).run();
 
         return json({
-          ok: true,
-          existing: true,
-          conversation: existing
+          ok: verdadero,
+          existente: verdadero,
+          conversación: existente
         });
       }
     }
 
     const id = uid();
-    const t = now();
-    const title = String(b.title || "").trim().slice(0, 60);
+    const t = ahora();
+    const título = String(b.título || "").trim().slice(0, 60);
 
     await env.DB.prepare(`
-      INSERT INTO conversations(
-        id, type, title, avatar_url,
-        created_by, created_at, updated_at
+      INSERTAR EN conversaciones(
+        id, tipo, título, URL del avatar,
+        creado_por, creado_en, actualizado_en
       )
-      VALUES(?,?,?,?,?,?,?)
+      VALORES(?,?,?,?,?,?,?)
     `).bind(
       id,
-      type,
-      title,
+      tipo,
+      título,
       String(b.avatar_url || ""),
-      me,
+      yo,
       t,
       t
     ).run();
 
     await env.DB.prepare(`
-      INSERT INTO conversation_members(
-        conversation_id, user_id, role, joined_at
+      INSERTAR EN conversation_members(
+        ID de conversación, ID de usuario, rol, se unió en
       )
-      VALUES(?,?,?,?)
+      VALORES(?,?,?,?)
     `).bind(id, me, "admin", t).run();
 
-    for (const member of members) {
+    para (const miembro de miembros) {
       await env.DB.prepare(`
-        INSERT OR IGNORE INTO conversation_members(
-          conversation_id, user_id, role, joined_at
+        INSERTAR O IGNORAR EN conversation_members(
+          ID de conversación, ID de usuario, rol, se unió en
         )
-        VALUES(?,?,?,?)
+        VALORES(?,?,?,?)
       `).bind(id, member, "member", t).run();
     }
 
     return json({
-      ok: true,
-      conversation: {
+      ok: verdadero,
+      conversación: {
         id,
-        type,
-        title,
+        tipo,
+        título,
         created_at: t
       }
     }, 201);
@@ -1297,9 +1309,9 @@ async function handle(req, env) {
     /^\/api\/conversations\/([^/]+)$/
   );
 
-  // Eliminar chat solo de la lista del usuario actual.
+  // eliminar chat solo de la lista del usuario actual.
   // No borra mensajes, miembros ni la conversación del otro usuario.
-  if (convMatch && method === "DELETE") {
+  si (convMatch && método === "DELETE") {
     const id = convMatch[1];
 
     if (!await isMember(env, id, me)) {
@@ -1307,48 +1319,48 @@ async function handle(req, env) {
     }
 
     await env.DB.prepare(`
-      INSERT OR IGNORE INTO conversation_hides(
+      INSERTAR O IGNORAR EN conversation_hides(
         conversation_id, user_id, hidden_at
       )
-      VALUES(?,?,?)
+      VALORES(?,?,?)
     `).bind(id, me, now()).run();
 
     return json({ ok: true, hidden: true });
   }
 
-  if (convMatch && method === "GET") {
+  si (convMatch && método === "GET") {
     const id = convMatch[1];
 
     if (!await isMember(env, id, me)) {
       return err("Conversación no encontrada.", 404);
     }
 
-    const conversation = await env.DB.prepare(
+    const conversación = esperar env.DB.preparar(
       "SELECT * FROM conversations WHERE id = ?"
     ).bind(id).first();
 
     const members = await env.DB.prepare(`
-      SELECT u.id, u.username, u.display_name,
+      SELECCIONAR u.id, u.username, u.display_name,
              u.avatar_url, cm.role
       FROM conversation_members cm
-      JOIN users u ON u.id = cm.user_id
-      WHERE cm.conversation_id = ?
+      UNIR usuarios u EN u.id = cm.user_id
+      DONDE cm.conversation_id = ?
     `).bind(id).all();
 
     return json({
-      ok: true,
-      conversation,
-      members: members.results || []
+      ok: verdadero,
+      conversación,
+      miembros: resultados.miembros || []
     });
   }
 
-  if (convMatch && method === "PATCH") {
+  si (convMatch && método === "PATCH") {
     const id = convMatch[1];
     const b = await body(req);
 
-    const role = await env.DB.prepare(`
-      SELECT role FROM conversation_members
-      WHERE conversation_id = ? AND user_id = ?
+    const rol = esperar env.DB.prepare(`
+      SELECCIONAR rol DE miembros_de_conversación
+      DONDE conversation_id = ? Y user_id = ?
     `).bind(id, me).first();
 
     const c = await env.DB.prepare(
@@ -1360,13 +1372,13 @@ async function handle(req, env) {
     }
 
     await env.DB.prepare(`
-      UPDATE conversations
-      SET title = ?, avatar_url = ?, updated_at = ?
-      WHERE id = ?
+      Actualizar conversaciones
+      ESTABLECER título = ?, avatar_url = ?, actualizado_en = ?
+      DONDE id = ?
     `).bind(
       String(b.title || "").trim().slice(0, 60),
       String(b.avatar_url || ""),
-      now(),
+      ahora(),
       id
     ).run();
 
@@ -1377,14 +1389,14 @@ async function handle(req, env) {
     /^\/api\/conversations\/([^/]+)\/members$/
   );
 
-  if (memberMatch && method === "POST") {
+  si (memberMatch && method === "POST") {
     const id = memberMatch[1];
     const b = await body(req);
     const target = String(b.user_id || "");
 
     const admin = await env.DB.prepare(`
-      SELECT role FROM conversation_members
-      WHERE conversation_id = ? AND user_id = ?
+      SELECCIONAR rol DE miembros_de_conversación
+      DONDE conversation_id = ? Y user_id = ?
     `).bind(id, me).first();
 
     const c = await env.DB.prepare(
@@ -1402,88 +1414,88 @@ async function handle(req, env) {
     }
 
     await env.DB.prepare(`
-      INSERT OR IGNORE INTO conversation_members(
-        conversation_id, user_id, role, joined_at
+      INSERTAR O IGNORAR EN conversation_members(
+        ID de conversación, ID de usuario, rol, se unió en
       )
-      VALUES(?,?,?,?)
+      VALORES(?,?,?,?)
     `).bind(id, target, "member", now()).run();
 
-    await broadcast(env, id, {
-      type: "members_updated"
+    esperar transmisión(env, id, {
+      tipo: "members_updated"
     });
 
     return json({ ok: true });
   }
 
   // ==========================================================
-  // MESSAGES
+  // MENSAJES
   // ==========================================================
 
   const msgsMatch = path.match(
     /^\/api\/conversations\/([^/]+)\/messages$/
   );
 
-  if (msgsMatch && method === "GET") {
+  si (msgsMatch && método === "GET") {
     const id = msgsMatch[1];
 
     if (!await isMember(env, id, me)) {
       return err("No tienes acceso.", 403);
     }
 
-    const before = Number(
+    const antes = Número(
       url.searchParams.get("before") || now() + 1
     );
 
-    const limit = Math.min(
+    const límite = Math.min(
       100,
       Math.max(1, Number(url.searchParams.get("limit") || 50))
     );
 
     const r = await env.DB.prepare(`
-      SELECT
+      SELECCIONAR
         m.*,
         u.username,
         u.display_name,
         u.avatar_url,
 
         (
-          SELECT MAX(mr.delivered_at)
+          SELECCIONAR MÁXIMO(mr.delivered_at)
           FROM message_receipts mr
-          WHERE mr.message_id = m.id
-            AND mr.user_id <> m.sender_id
+          DONDE mr.message_id = m.id
+            Y mr.user_id <> m.sender_id
         ) AS delivered_at,
 
         (
-          SELECT MAX(mr.read_at)
+          SELECCIONAR MÁXIMO(mr.read_at)
           FROM message_receipts mr
-          WHERE mr.message_id = m.id
-            AND mr.user_id <> m.sender_id
+          DONDE mr.message_id = m.id
+            Y mr.user_id <> m.sender_id
         ) AS read_at,
 
         (
-          SELECT COUNT(*)
+          SELECCIONAR CONTAR(*)
           FROM message_receipts mr
-          WHERE mr.message_id = m.id
-            AND mr.read_at IS NOT NULL
-            AND mr.user_id <> m.sender_id
+          DONDE mr.message_id = m.id
+            Y mr.read_at NO ES NULO
+            Y mr.user_id <> m.sender_id
         ) AS read_count
 
-      FROM messages m
-      JOIN users u ON u.id = m.sender_id
-      WHERE m.conversation_id = ?
-        AND m.deleted_at IS NULL
-        AND m.created_at < ?
-      ORDER BY m.created_at DESC
-      LIMIT ?
+      Desde mensajes m
+      UNIR usuarios u EN u.id = m.sender_id
+      DONDE m.conversation_id = ?
+        Y m.deleted_at ES NULO
+        Y m.created_at < ?
+      ORDENAR POR m.created_at DESC
+      ¿LÍMITE?
     `).bind(id, before, limit).all();
 
     return json({
-      ok: true,
-      messages: (r.results || []).reverse()
+      ok: verdadero,
+      mensajes: (r.resultados || []).reverse()
     });
   }
 
-  if (msgsMatch && method === "POST") {
+  si (msgsMatch && método === "POST") {
     const id = msgsMatch[1];
 
     if (!await isMember(env, id, me)) {
@@ -1492,35 +1504,35 @@ async function handle(req, env) {
 
     const b = await body(req);
 
-    const kind = [
-      "text", "image", "video",
+    const tipo = [
+      "texto", "imagen", "video",
       "audio", "sticker", "file"
-    ].includes(b.kind) ? b.kind : "text";
+    ].incluye(b.kind) ? b.kind : "texto";
 
     const content = String(b.content || "").slice(0, 10000);
     const mediaKey = String(b.media_key || "");
 
-    if (!content && !mediaKey) {
+    si (!content && !mediaKey) {
       return err("El mensaje está vacío.");
     }
 
     const members = await env.DB.prepare(`
-      SELECT user_id
+      SELECCIONAR user_id
       FROM conversation_members
-      WHERE conversation_id = ?
-        AND user_id <> ?
+      DONDE conversation_id = ?
+        Y user_id <> ?
     `).bind(id, me).all();
 
-    for (const m of members.results || []) {
-      if (await blockedEitherWay(env, me, m.user_id)) {
+    para (const m de members.results || []) {
+      si (esperar bloqueadoEitherWay(env, me, m.user_id)) {
         return err("No puedes enviar mensajes a este contacto.");
       }
     }
 
     if (mediaKey) {
       const media = await env.DB.prepare(`
-        SELECT media_key FROM media_files
-        WHERE media_key = ? AND owner_id = ?
+        SELECCIONAR media_key DE media_files
+        DONDE media_key = ? Y owner_id = ?
       `).bind(mediaKey, me).first();
 
       if (!media) {
@@ -1529,76 +1541,78 @@ async function handle(req, env) {
     }
 
     const mid = uid();
-    const t = now();
+    const t = ahora();
 
     await env.DB.prepare(`
-      INSERT INTO messages(
+      INSERTAR EN mensajes(
         id, conversation_id, sender_id,
-        kind, content, media_key, created_at
+        tipo, contenido, clave_de_medios, creado_en
       )
-      VALUES(?,?,?,?,?,?,?)
+      VALORES(?,?,?,?,?,?,?)
     `).bind(
       mid, id, me, kind, content, mediaKey, t
     ).run();
 
-    for (const m of members.results || []) {
+    para (const m de members.results || []) {
       await env.DB.prepare(`
-        INSERT OR IGNORE INTO message_receipts(message_id, user_id)
-        VALUES(?,?)
+        INSERTAR O IGNORAR EN message_receipts(message_id, user_id)
+        VALORES(?,?)
       `).bind(mid, m.user_id).run();
     }
 
     await env.DB.prepare(`
-      UPDATE conversations SET updated_at = ?
-      WHERE id = ?
+      ACTUALIZAR conversaciones ESTABLECER actualizado_en = ?
+      DONDE id = ?
     `).bind(t, id).run();
 
-    const message = {
+    const mensaje = {
       id: mid,
       conversation_id: id,
-      sender_id: me,
-      kind,
-      content,
+      sender_id: yo,
+      tipo,
+      contenido,
       media_key: mediaKey,
       created_at: t
     };
 
-    await broadcast(env, id, {
-      type: "message",
-      message
+    esperar transmisión(env, id, {
+      tipo: "mensaje",
+      mensaje
     });
-// ==========================================================
-// ENVIAR NOTIFICACIONES A LOS DEMÁS INTEGRANTES DEL CHAT
-// ==========================================================
 
-const recipientIds = (members.results || []).map(m => m.user_id);
+    // ==========================================================
+    // ENVIAR NOTIFICACIONES A LOS DEMÁS INTEGRANTES DEL CHAT
+    // ==========================================================
 
-await notifyMessageRecipients(
-  env,
-  recipientIds,
-  user,
-  message,
-  id
-);
+    const recipientIds = (members.results || []).map(m => m.user_id);
+
+    await notifyMessageRecipients(
+      env,
+      recipientIds,
+      usuario,
+      mensaje,
+      id
+    );
+
     return json({
-      ok: true,
-      message
+      ok: verdadero,
+      mensaje
     }, 201);
   }
 
   // ==========================================================
-  // MESSAGE RECEIPTS: DELIVERED / READ
+  // CONFIRMACIONES DE MENSAJES: ENTREGADO / LEÍDO
   // ==========================================================
 
   const receiptMatch = path.match(
     /^\/api\/messages\/([^/]+)\/(delivered|read)$/
   );
 
-  if (receiptMatch && method === "POST") {
+  si (receiptMatch && method === "POST") {
     const [, mid, kind] = receiptMatch;
 
     const msg = await env.DB.prepare(`
-      SELECT conversation_id, sender_id
+      SELECCIONAR conversation_id, sender_id
       FROM messages WHERE id = ?
     `).bind(mid).first();
 
@@ -1606,32 +1620,32 @@ await notifyMessageRecipients(
       return err("Mensaje no encontrado.", 404);
     }
 
-    if (msg.sender_id === me) {
+    si (msg.sender_id === yo) {
       return err("No puedes marcar tu propio mensaje como recibido.", 400);
     }
 
     const col = kind === "read" ? "read_at" : "delivered_at";
-    const t = now();
+    const t = ahora();
 
     await env.DB.prepare(`
-      UPDATE message_receipts
-      SET ${col} = COALESCE(${col}, ?)
-      WHERE message_id = ? AND user_id = ?
+      ACTUALIZAR recibos de mensajes
+      ESTABLECER ${col} = COALESCE(${col}, ?)
+      DONDE message_id = ? Y user_id = ?
     `).bind(t, mid, me).run();
 
-    await broadcast(env, msg.conversation_id, {
-      type: "receipt",
+    esperar transmisión(env, msg.conversation_id, {
+      tipo: "recibo",
       message_id: mid,
-      user_id: me,
+      user_id: yo,
       [col]: t
     });
 
     return json({ ok: true, [col]: t });
   }
 
-  if (
+  si (
     path.startsWith("/api/messages/") &&
-    method === "DELETE"
+    método === "ELIMINAR"
   ) {
     const id = path.split("/").pop();
 
@@ -1639,17 +1653,17 @@ await notifyMessageRecipients(
       "SELECT * FROM messages WHERE id = ?"
     ).bind(id).first();
 
-    if (!msg || msg.sender_id !== me) {
+    Si (!msg || msg.sender_id !== yo) {
       return err("Solo puedes borrar tus propios mensajes.", 403);
     }
 
     await env.DB.prepare(`
-      UPDATE messages SET deleted_at = ?
-      WHERE id = ?
+      ACTUALIZAR mensajes ESTABLECER eliminado_en = ?
+      DONDE id = ?
     `).bind(now(), id).run();
 
-    await broadcast(env, msg.conversation_id, {
-      type: "message_deleted",
+    esperar transmisión(env, msg.conversation_id, {
+      tipo: "mensaje_eliminado",
       message_id: id
     });
 
@@ -1657,7 +1671,7 @@ await notifyMessageRecipients(
   }
 
   // ==========================================================
-  // STATUSES / STORIES
+  // ESTADOS / HISTORIAS
   // ==========================================================
 
   if (path === "/api/statuses" && method === "GET") {
@@ -1666,7 +1680,7 @@ await notifyMessageRecipients(
     ).bind(now()).run();
 
     const r = await env.DB.prepare(`
-      SELECT
+      SELECCIONAR
         s.*,
         u.username,
         u.display_name,
@@ -1675,73 +1689,73 @@ await notifyMessageRecipients(
         (
           SELECT viewed_at
           FROM status_views v
-          WHERE v.status_id = s.id
-            AND v.viewer_id = ?
+          DONDE v.status_id = s.id
+            Y v.viewer_id = ?
         ) AS viewed_at,
 
         (
-          SELECT COUNT(*)
+          SELECCIONAR CONTAR(*)
           FROM status_views v
-          WHERE v.status_id = s.id
+          DONDE v.status_id = s.id
         ) AS views_count
 
-      FROM statuses s
-      JOIN users u ON u.id = s.user_id
-      WHERE s.expires_at > ?
-        AND (
+      DE estados s
+      UNIR usuarios u EN u.id = s.user_id
+      ¿DÓNDE s.expires_at > ?
+        Y (
           s.user_id = ?
-          OR s.privacy = 'everyone'
-          OR (
+          O s.privacy = 'todos'
+          O (
             s.privacy = 'contacts'
-            AND EXISTS (
-              SELECT 1
-              FROM contacts c
-              WHERE c.user_id = s.user_id
-                AND c.contact_id = ?
+            Y EXISTE (
+              SELECCIONAR 1
+              DE contactos c
+              DONDE c.user_id = s.user_id
+                Y c.contact_id = ?
             )
           )
-          OR (
+          O (
             s.privacy = 'selected'
-            AND EXISTS (
-              SELECT 1
+            Y EXISTE (
+              SELECCIONAR 1
               FROM status_recipients sr
-              WHERE sr.status_id = s.id
-                AND sr.user_id = ?
+              DONDE sr.status_id = s.id
+                Y sr.user_id = ?
             )
           )
         )
-      ORDER BY s.created_at DESC
-      LIMIT 200
-    `).bind(me, now(), me, me, me).all();
+      ORDENAR POR s.created_at DESC
+      LÍMITE 200
+    `).bind(yo, ahora(), yo, yo, yo).all();
 
     return json({
-      ok: true,
-      statuses: r.results || []
+      ok: verdadero,
+      estados: r.resultados || []
     });
   }
 
   if (path === "/api/statuses" && method === "POST") {
     const b = await body(req);
 
-    const privacy = [
-      "contacts", "everyone", "selected"
-    ].includes(b.privacy) ? b.privacy : "contacts";
+    const privacidad = [
+      "contactos", "todos", "seleccionados"
+    ].incluye(b.privacy) ? b.privacy : "contactos";
 
-    const kind = [
-      "image", "video", "text"
-    ].includes(b.kind) ? b.kind : "text";
+    const tipo = [
+      "imagen", "video", "texto"
+    ].incluye(b.kind) ? b.kind : "texto";
 
     const mediaKey = String(b.media_key || "");
-    const text = String(b.text || "").slice(0, 700);
+    const texto = String(b.texto || "").slice(0, 700);
 
-    if (!mediaKey && !text) {
+    si (!mediaKey && !text) {
       return err("El estado está vacío.");
     }
 
     if (mediaKey) {
       const media = await env.DB.prepare(`
-        SELECT media_key FROM media_files
-        WHERE media_key = ? AND owner_id = ?
+        SELECCIONAR media_key DE media_files
+        DONDE media_key = ? Y owner_id = ?
       `).bind(mediaKey, me).first();
 
       if (!media) {
@@ -1750,21 +1764,21 @@ await notifyMessageRecipients(
     }
 
     const id = uid();
-    const t = now();
+    const t = ahora();
 
     await env.DB.prepare(`
-      INSERT INTO statuses(
+      INSERTAR EN statuses(
         id, user_id, kind, media_key,
-        text, created_at, expires_at, privacy
+        texto, creado_en, expira_en, privacidad
       )
-      VALUES(?,?,?,?,?,?,?,?)
+      VALORES(?,?,?,?,?,?,?,?)
     `).bind(
-      id, me, kind, mediaKey, text,
-      t, t + DAY, privacy
+      id, yo, tipo, mediaKey, texto,
+      t, t + DÍA, privacidad
     ).run();
 
-    if (privacy === "selected") {
-      const recipients = Array.isArray(b.selected_users)
+    si (privacidad === "seleccionada") {
+      const destinatarios = Array.isArray(b.selected_users)
         ? [...new Set(
             b.selected_users.filter(
               x => typeof x === "string" && x !== me
@@ -1772,25 +1786,25 @@ await notifyMessageRecipients(
           )]
         : [];
 
-      for (const recipient of recipients) {
-        const exists = await env.DB.prepare(
+      para (const destinatario de destinatarios) {
+        const existe = esperar env.DB.prepare(
           "SELECT id FROM users WHERE id = ?"
         ).bind(recipient).first();
 
-        if (exists && !await blockedEitherWay(env, me, recipient)) {
+        si (existe && !await blockedEitherWay(env, me, recipient)) {
           await env.DB.prepare(`
-            INSERT OR IGNORE INTO status_recipients(status_id, user_id)
-            VALUES(?,?)
+            INSERTAR O IGNORAR EN status_recipients(status_id, user_id)
+            VALORES(?,?)
           `).bind(id, recipient).run();
         }
       }
     }
 
     return json({
-      ok: true,
-      status: {
+      ok: verdadero,
+      estado: {
         id,
-        expires_at: t + DAY
+        expira_en: t + DÍA
       }
     }, 201);
   }
@@ -1801,32 +1815,32 @@ await notifyMessageRecipients(
 
   if (statusView && method === "POST") {
     const s = await env.DB.prepare(`
-      SELECT * FROM statuses
-      WHERE id = ? AND expires_at > ?
+      SELECCIONAR * DE estados
+      DONDE id = ? Y expires_at > ?
     `).bind(statusView[1], now()).first();
 
     if (!s) {
       return err("Estado vencido o inexistente.", 404);
     }
 
-    if (s.user_id !== me) {
+    si (s.user_id !== yo) {
       if (await blockedEitherWay(env, me, s.user_id)) {
         return err("No tienes permiso.", 403);
       }
 
-      if (s.privacy === "contacts") {
+      si (s.privacy === "contactos") {
         const allowed = await env.DB.prepare(`
-          SELECT 1 FROM contacts
-          WHERE user_id = ? AND contact_id = ?
+          SELECCIONE 1 DE contactos
+          DONDE user_id = ? Y contact_id = ?
         `).bind(s.user_id, me).first();
 
         if (!allowed) return err("No tienes permiso.", 403);
       }
 
-      if (s.privacy === "selected") {
+      si (s.privacy === "selected") {
         const allowed = await env.DB.prepare(`
-          SELECT 1 FROM status_recipients
-          WHERE status_id = ? AND user_id = ?
+          SELECCIONAR 1 DE status_recipients
+          DONDE status_id = ? Y user_id = ?
         `).bind(s.id, me).first();
 
         if (!allowed) return err("No tienes permiso.", 403);
@@ -1834,24 +1848,24 @@ await notifyMessageRecipients(
     }
 
     await env.DB.prepare(`
-      INSERT OR REPLACE INTO status_views(
+      INSERTAR O REEMPLAZAR EN status_views(
         status_id, viewer_id, viewed_at
       )
-      VALUES(?,?,?)
+      VALORES(?,?,?)
     `).bind(s.id, me, now()).run();
 
     return json({ ok: true });
   }
 
-  if (
+  si (
     path.startsWith("/api/statuses/") &&
-    method === "DELETE"
+    método === "ELIMINAR"
   ) {
     const id = path.split("/").pop();
 
     const s = await env.DB.prepare(`
-      SELECT media_key FROM statuses
-      WHERE id = ? AND user_id = ?
+      SELECCIONAR media_key DE statuses
+      DONDE id = ? Y user_id = ?
     `).bind(id, me).first();
 
     if (!s) {
@@ -1870,7 +1884,7 @@ await notifyMessageRecipients(
       "DELETE FROM statuses WHERE id = ?"
     ).bind(id).run();
 
-    if (s.media_key && env.MEDIA) {
+    si (s.media_key && env.MEDIA) {
       await env.MEDIA.delete(s.media_key);
       await env.DB.prepare(
         "DELETE FROM media_files WHERE media_key = ?"
@@ -1881,58 +1895,58 @@ await notifyMessageRecipients(
   }
 
   // ==========================================================
-  // MEDIA UPLOAD
+  // CARGA DE MEDIOS
   // ==========================================================
 
   if (path === "/api/media/upload" && method === "POST") {
     if (!env.MEDIA) {
-      return err("Falta el binding R2 MEDIA.", 500);
+      return err("Falta el enlace R2 MEDIA.", 500);
     }
 
-    const type = (
+    const tipo = (
       req.headers.get("Content-Type") ||
       "application/octet-stream"
     ).split(";")[0].trim().toLowerCase();
 
     const allowed =
-      /^(image|video|audio)\//.test(type) ||
-      type === "application/pdf";
+      /^(imagen|video|audio)\//.test(tipo) ||
+      tipo === "application/pdf";
 
     if (!allowed) {
       return err("Tipo de archivo no permitido.", 415);
     }
 
-    const len = Number(
+    const len ​​= Number(
       req.headers.get("Content-Length") || 0
     );
 
-    if (len > MAX_UPLOAD) {
+    si (len > MAX_UPLOAD) {
       return err("El archivo supera el límite de 25 MB.", 413);
     }
 
     const key = `${me}/${uid()}`;
 
-    const result = await env.MEDIA.put(key, req.body, {
+    const resultado = await env.MEDIA.put(clave, req.body, {
       httpMetadata: { contentType: type }
     });
 
     await env.DB.prepare(`
-      INSERT INTO media_files(
+      INSERTAR EN media_files(
         media_key, owner_id, content_type, size, created_at
       )
-      VALUES(?,?,?,?,?)
+      VALORES(?,?,?,?,?)
     `).bind(
-      key,
-      me,
-      type,
+      clave,
+      yo,
+      tipo,
       result.size || len,
-      now()
+      ahora()
     ).run();
 
     return json({
-      ok: true,
+      ok: verdadero,
       media_key: key,
-      size: result.size || len
+      tamaño: result.size || longitud
     }, 201);
   }
 
@@ -1944,57 +1958,57 @@ await notifyMessageRecipients(
     if (!key) return err("Indica la clave del archivo.");
 
     const meta = await env.DB.prepare(`
-      SELECT * FROM media_files WHERE media_key = ?
+      SELECCIONAR * DE media_files DONDE media_key = ?
     `).bind(key).first();
 
-    if (!meta || !env.MEDIA) {
+    si (!meta || !env.MEDIA) {
       return err("Archivo no encontrado.", 404);
     }
 
     const owned = meta.owner_id === me;
 
     const shared = await env.DB.prepare(`
-      SELECT 1
-      FROM messages m
-      JOIN conversation_members cm
+      SELECCIONAR 1
+      Desde mensajes m
+      UNIRSE a la conversación de los miembros cm
         ON cm.conversation_id = m.conversation_id
-      WHERE m.media_key = ?
-        AND cm.user_id = ?
-        AND m.deleted_at IS NULL
+      DONDE m.media_key = ?
+        Y cm.user_id = ?
+        Y m.deleted_at ES NULO
 
-      UNION
+      UNIÓN
 
-      SELECT 1
-      FROM statuses s
-      WHERE s.media_key = ?
-        AND s.expires_at > ?
-        AND (
+      SELECCIONAR 1
+      DE estados s
+      DONDE s.media_key = ?
+        Y s.expires_at > ?
+        Y (
           s.user_id = ?
-          OR s.privacy = 'everyone'
-          OR (
+          O s.privacy = 'todos'
+          O (
             s.privacy = 'contacts'
-            AND EXISTS (
-              SELECT 1 FROM contacts c
-              WHERE c.user_id = s.user_id
-                AND c.contact_id = ?
+            Y EXISTE (
+              SELECCIONE 1 DE contactos c
+              DONDE c.user_id = s.user_id
+                Y c.contact_id = ?
             )
           )
-          OR (
+          O (
             s.privacy = 'selected'
-            AND EXISTS (
-              SELECT 1 FROM status_recipients sr
-              WHERE sr.status_id = s.id
-                AND sr.user_id = ?
+            Y EXISTE (
+              SELECCIONAR 1 DE status_recipients sr
+              DONDE sr.status_id = s.id
+                Y sr.user_id = ?
             )
           )
         )
-      LIMIT 1
+      LÍMITE 1
     `).bind(
-      key, me,
-      key, now(), me, me, me
+      clave, yo,
+      clave, ahora(), yo, yo, yo
     ).first();
 
-    if (!owned && !shared) {
+    si (!propiedad && !compartido) {
       return err("No tienes permiso para ver este archivo.", 403);
     }
 
@@ -2002,58 +2016,49 @@ await notifyMessageRecipients(
   }
 
   // ==========================================================
-  // PUSH SUBSCRIPTIONS
+  // SUSCRIPCIONES PUSH
   // ==========================================================
 
   if (path === "/api/push/subscribe" && method === "POST") {
     const b = await body(req);
     const s = b.subscription || b;
 
-    if (!s.endpoint || !s.keys?.p256dh || !s.keys?.auth) {
+    si (!s.endpoint || !s.keys?.p256dh || !s.keys?.auth) {
       return err("Suscripción push inválida.");
     }
 
     await env.DB.prepare(`
-      INSERT OR REPLACE INTO push_subscriptions(
+      INSERTAR O REEMPLAZAR EN push_subscriptions(
         id, user_id, endpoint, p256dh, auth, created_at
       )
-      VALUES(?,?,?,?,?,?)
+      VALORES(?,?,?,?,?,?)
     `).bind(
       uid(),
-      me,
+      yo,
       s.endpoint,
       s.keys.p256dh,
       s.keys.auth,
-      now()
+      ahora()
     ).run();
 
     return json({
-      ok: true,
-      saved: true,
-      notice: "Suscripción guardada. El envío de notificaciones requiere configurar claves VAPID."
+      ok: verdadero,
+      guardado: verdadero,
+      aviso: "Suscripción guardada. El envío de notificaciones requiere configurar claves VAPID."
     });
   }
-// ==========================================================
-// CLAVE PÚBLICA PARA NOTIFICACIONES
-// ==========================================================
 
-if (path === "/api/push/public-key" && method === "GET") {
-  return json({
-    ok: true,
-    publicKey: env.VAPID_PUBLIC_KEY || ""
-  });
-}
   // ==========================================================
-  // DELETE ACCOUNT
+  // ELIMINAR CUENTA
   // ==========================================================
 
-  if (path === "/api/account" && method === "DELETE") {
+  si (ruta === "/api/account" && método === "DELETE") {
     const b = await body(req);
 
-    if (
+    si (
       !b.password ||
       await passwordHash(
-        String(b.password),
+        Cadena(b.password),
         user.password_salt
       ) !== user.password_hash
     ) {
@@ -2061,17 +2066,17 @@ if (path === "/api/push/public-key" && method === "GET") {
     }
 
     const files = await env.DB.prepare(`
-      SELECT media_key FROM media_files WHERE owner_id = ?
+      SELECCIONAR media_key DE media_files DONDE owner_id = ?
     `).bind(me).all();
 
-    for (const f of files.results || []) {
+    para (const f de files.results || []) {
       if (env.MEDIA) {
         await env.MEDIA.delete(f.media_key);
       }
     }
 
     await env.DB.prepare(
-      "DELETE FROM sessions WHERE user_id = ?"
+      "ELIMINAR DE sesiones DONDE user_id = ?"
     ).bind(me).run();
 
     await env.DB.prepare(
@@ -2083,15 +2088,15 @@ if (path === "/api/push/public-key" && method === "GET") {
     ).bind(me, me).run();
 
     await env.DB.prepare(`
-      DELETE FROM status_views
-      WHERE viewer_id = ?
-         OR status_id IN (SELECT id FROM statuses WHERE user_id = ?)
+      ELIMINAR DE status_views
+      DONDE viewer_id = ?
+         O status_id EN (SELECT id FROM statuses WHERE user_id = ?)
     `).bind(me, me).run();
 
     await env.DB.prepare(`
-      DELETE FROM status_recipients
-      WHERE user_id = ?
-         OR status_id IN (SELECT id FROM statuses WHERE user_id = ?)
+      ELIMINAR DE status_recipients
+      DONDE user_id = ?
+         O status_id EN (SELECT id FROM statuses WHERE user_id = ?)
     `).bind(me, me).run();
 
     await env.DB.prepare(
@@ -2103,13 +2108,13 @@ if (path === "/api/push/public-key" && method === "GET") {
     ).bind(me).run();
 
     await env.DB.prepare(`
-      DELETE FROM message_receipts
-      WHERE user_id = ?
-         OR message_id IN (SELECT id FROM messages WHERE sender_id = ?)
+      ELIMINAR DE message_receipts
+      DONDE user_id = ?
+         O message_id EN (SELECT id FROM messages WHERE sender_id = ?)
     `).bind(me, me).run();
 
     await env.DB.prepare(
-      "DELETE FROM messages WHERE sender_id = ?"
+      "ELIMINAR DE mensajes DONDE sender_id = ?"
     ).bind(me).run();
 
     await env.DB.prepare(
@@ -2121,7 +2126,7 @@ if (path === "/api/push/public-key" && method === "GET") {
     ).bind(me).run();
 
     await env.DB.prepare(
-      "DELETE FROM users WHERE id = ?"
+      "ELIMINAR DE users DONDE id = ?"
     ).bind(me).run();
 
     await env.DB.prepare(
@@ -2135,26 +2140,26 @@ if (path === "/api/push/public-key" && method === "GET") {
 }
 
 // ============================================================
-// DURABLE OBJECT - REALTIME CHAT
+// OBJETO DURADERO - CHAT EN TIEMPO REAL
 // ============================================================
 
-export class ChatRoom {
+exportar clase ChatRoom {
   constructor(ctx, env) {
     this.ctx = ctx;
     this.env = env;
   }
 
   async fetch(request) {
-    const url = new URL(request.url);
+    const url = nueva URL(solicitud.url);
 
-    if (
+    si (
       url.pathname === "/broadcast" &&
       request.method === "POST"
     ) {
-      const event = await request.json();
-      const data = JSON.stringify(event);
+      const evento = esperar solicitud.json();
+      const datos = JSON.stringify(evento);
 
-      for (const ws of this.ctx.getWebSockets()) {
+      para (const ws de this.ctx.getWebSockets()) {
         try {
           ws.send(data);
         } catch {}
@@ -2163,104 +2168,104 @@ export class ChatRoom {
       return new Response("ok");
     }
 
-    if (
+    si (
       url.pathname === "/connect" &&
       request.headers.get("Upgrade") === "websocket"
     ) {
       const pair = new WebSocketPair();
-      const [client, server] = Object.values(pair);
+      const [cliente, servidor] = Object.values(pair);
 
-      this.ctx.acceptWebSocket(server);
+      this.ctx.acceptWebSocket(servidor);
 
-      server.send(JSON.stringify({
-        type: "connected"
+      servidor.send(JSON.stringify({
+        tipo: "conectado"
       }));
 
-      return new Response(null, {
-        status: 101,
-        webSocket: client
+      devolver nueva Respuesta(null, {
+        estado: 101,
+        webSocket: cliente
       });
     }
 
-    return new Response("Not found", { status: 404 });
+    return new Response("No encontrado", { status: 404 });
   }
 }
 
 // ============================================================
-// WORKER ENTRY POINT
+// PUNTO DE ENTRADA DEL TRABAJADOR
 // ============================================================
 
 export default {
   async fetch(request, env, ctx) {
     try {
-      const url = new URL(request.url);
+      const url = nueva URL(solicitud.url);
 
-      if (
+      si (
         url.pathname === "/api/realtime" &&
         request.headers.get("Upgrade") === "websocket"
       ) {
         await ensureSchema(env);
 
         if (!env.CHAT) {
-          return err("Falta el binding Durable Object CHAT.", 500);
+          return err("Falta el enlace Durable Object CHAT.", 500);
         }
 
-        const user = await auth(request, env);
+        const usuario = await auth(solicitud, env);
 
         if (!user) {
           return err("No autorizado.", 401);
         }
 
-        const conversation =
+        const conversación =
           url.searchParams.get("conversation");
 
-        if (
-          !conversation ||
+        si (
+          ¡conversación!
           !await isMember(env, conversation, user.id)
         ) {
           return err("No tienes acceso.", 403);
         }
 
         const id = env.CHAT.idFromName(
-          "conversation:" + conversation
+          "conversación:" + conversación
         );
 
         return env.CHAT.get(id).fetch(
           "https://chat.internal/connect",
           {
-            headers: { Upgrade: "websocket" }
+            encabezados: { Upgrade: "websocket" }
           }
         );
       }
 
       return await handle(request, env);
 
-    } catch (e) {
+    } capturar (e) {
       return json({
         ok: false,
         error: "Error interno del servidor.",
-        detail: String(e?.message || e)
+        detalle: Cadena(e?.mensaje || e)
       }, 500);
     }
   },
 
   // ==========================================================
-  // SCHEDULED CLEANUP
+  // LIMPIEZA PROGRAMADA
   // Solo limpia estados vencidos y sesiones expiradas.
   // ==========================================================
 
-  async scheduled(event, env, ctx) {
+  async scheduled(evento, entorno, ctx) {
     await ensureSchema(env);
 
-    const t = now();
+    const t = ahora();
 
     const expired = await env.DB.prepare(`
-      SELECT id, media_key
-      FROM statuses
-      WHERE expires_at <= ?
+      SELECCIONAR id, media_key
+      DE estados
+      DONDE expires_at <= ?
     `).bind(t).all();
 
-    for (const row of expired.results || []) {
+    para (const fila de expired.results || []) {
       if (row.media_key) {
         await env.DB.prepare(
           "DELETE FROM media_files WHERE media_key = ?"
@@ -2285,7 +2290,7 @@ export default {
     ).bind(t).run();
 
     await env.DB.prepare(
-      "DELETE FROM sessions WHERE expires_at <= ?"
+      "ELIMINAR DE sesiones DONDE expires_at <= ?"
     ).bind(t).run();
 
     await env.DB.prepare(
