@@ -752,6 +752,18 @@ función asíncrona handle(req, env) {
     return new Response(null, { headers: CORS });
   }
 
+  // ==========================================================
+  // CLAVE PÚBLICA VAPID - PÚBLICA, SIN AUTENTICACIÓN
+  // Compilación: LIN-CHAT-PUSH-PUBLIC-KEY-2026-12-12
+  // Debe permanecer antes de sureSchema() y de cualquier auth().
+  // ==========================================================
+  if (path === "/api/push/public-key" && method === "GET") {
+    return json({
+      ok: verdadero,
+      publicKey: env.VAPID_PUBLIC_KEY || ""
+    });
+  }
+
   await ensureSchema(env);
 
   // SALUD
@@ -766,19 +778,7 @@ función asíncrona handle(req, env) {
       tiempo real: !!env.CHAT
     });
   }
-
-  // ==========================================================
-  // CLAVE PÚBLICA VAPID - NO REQUIERE INICIAR SESIÓN
-  // ==========================================================
-
-  if (path === "/api/push/public-key" && method === "GET") {
-    return json({
-      ok: verdadero,
-      publicKey: env.VAPID_PUBLIC_KEY || ""
-    });
-  }
-
-  // REGISTRARSE
+// REGISTRARSE
 
   if (path === "/api/register" && method === "POST") {
     const b = await body(req);
@@ -1227,7 +1227,7 @@ función asíncrona handle(req, env) {
     // Reutilizar chat privado existente y volver a mostrarlo
     // si este usuario lo había ocultado anteriormente.
     si (tipo === "privado") {
-      const existing = await env.DB.prepare(`
+      const existente = esperar env.DB.prepare(`
         SELECCIONAR c.id, c.type, c.title, c.created_at
         DE conversaciones c
         UNIRSE a la conversación de los miembros
