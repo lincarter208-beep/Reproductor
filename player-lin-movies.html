@@ -689,9 +689,13 @@ function loadVideo() {
  isWorkerVideo = isWorkerURL(currentUrl);
  workerFallbackTried = false;
 
- const path = url.pathname.toLowerCase();
-
  const formatType = getFormat(url.href, type);
+
+ /* LOS ENLACES DEL WORKER SE ABREN DIRECTAMENTE EN IFRAME */
+ if (isWorkerVideo) {
+  loadIframe(url.href);
+  return;
+ }
 
  if (formatType === "iframe") {
   loadIframe(url.href);
@@ -708,14 +712,8 @@ function loadVideo() {
   return;
  }
 
- /*
-  Las rutas /v1/video/ se intentan reproducir
-  primero como video directo.
- */
-
  loadDirect(url.href);
 }
-
 /* EVENTOS DEL VIDEO */
 video.addEventListener("loadstart", () => {
  if (currentMode === "video") {
