@@ -3,506 +3,200 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#080a10">
 <title>L!N PLAYER</title>
-
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.13/dist/hls.min.js"></script>
 
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#080a10;color:#fff;
- font-family:Arial,sans-serif;min-height:100vh;
+ margin:0;min-height:100vh;background:#080a10;color:white;
+ font-family:Arial,sans-serif;display:flex;
+ align-items:center;justify-content:center;padding:18px;
 }
-header{
- height:58px;background:#111722;border-bottom:1px solid #252d3a;
- display:flex;align-items:center;padding:0 17px;
-}
-.logo{font-size:21px;font-weight:900;letter-spacing:1px}
+.container{width:100%;max-width:850px;margin:auto}
+.logo{text-align:center;font-size:27px;font-weight:900;margin-bottom:22px}
 .logo span{color:#ed2638}
-main{width:100%;max-width:1050px;margin:auto;padding:16px}
 .player{
  width:100%;aspect-ratio:16/9;background:#000;
- position:relative;border-radius:12px;overflow:hidden;
- border:1px solid #252d3a;
+ position:relative;border-radius:13px;overflow:hidden;
+ border:1px solid #29313e;
 }
-video,iframe{
- width:100%;height:100%;border:0;background:#000;
- display:none;
+video{width:100%;height:100%;object-fit:contain;display:none;background:#000}
+#loading,#error{
+ position:absolute;inset:0;display:flex;align-items:center;
+ justify-content:center;flex-direction:column;gap:12px;
+ text-align:center;padding:20px;background:#000;
 }
-video{object-fit:contain}
-#loading{
- position:absolute;inset:0;display:flex;
- align-items:center;justify-content:center;
- flex-direction:column;gap:13px;
- background:#000;z-index:3;text-align:center;padding:20px;
-}
+#error{display:none;background:#080a10;z-index:3}
+#error strong{color:#ed2638}
 .spinner{
  width:38px;height:38px;border:4px solid #333;
  border-top-color:#ed2638;border-radius:50%;
  animation:spin .8s linear infinite;
 }
 @keyframes spin{to{transform:rotate(360deg)}}
-#message{font-size:14px;color:#ddd;line-height:1.5}
-#error{
- display:none;position:absolute;inset:0;z-index:4;
- background:#080a10;align-items:center;
- justify-content:center;flex-direction:column;
- gap:13px;text-align:center;padding:20px;
+#message{font-size:13px;color:#ccc}
+.panel{
+ margin-top:17px;background:#111722;padding:17px;
+ border:1px solid #252e3c;border-radius:12px;
 }
-#error strong{color:#ed2638;font-size:17px}
-#error p{font-size:13px;color:#aaa;max-width:500px;line-height:1.5}
+label{display:block;color:#aab3c0;font-size:12px;margin-bottom:9px}
+input{
+ width:100%;padding:15px;background:#080a10;color:white;
+ border:1px solid #354052;border-radius:8px;
+ font-size:14px;outline:none;
+}
+input:focus{border-color:#ed2638}
 button{
- border:0;border-radius:8px;padding:12px 17px;
- background:#ed2638;color:white;font-weight:800;
- cursor:pointer;
+ width:100%;margin-top:12px;padding:14px;
+ background:#ed2638;color:white;border:0;
+ border-radius:8px;font-weight:900;font-size:14px;
 }
-button.secondary{background:#202a38;color:#fff}
-.controls{
- margin-top:15px;background:#111722;
- border:1px solid #252d3a;border-radius:12px;padding:15px;
-}
-label{display:block;color:#aab3c0;font-size:12px;margin-bottom:7px}
-input,select{
- width:100%;background:#080a10;color:#fff;
- border:1px solid #303b4b;border-radius:8px;
- padding:13px;font-size:14px;outline:none;
-}
-input:focus,select:focus{border-color:#ed2638}
-.grid{
- display:grid;grid-template-columns:1fr 145px;
- gap:10px;margin-bottom:12px;
-}
-.actions{display:flex;gap:9px;flex-wrap:wrap}
-.actions button{flex:1}
-.status{
- color:#8793a3;font-size:12px;margin-top:12px;
- overflow-wrap:anywhere;line-height:1.5;
-}
-.hint{font-size:12px;color:#778394;line-height:1.5;margin-top:12px}
-@media(max-width:500px){
- main{padding:10px}
- .grid{grid-template-columns:1fr}
- .controls{padding:12px}
-}
+button.secondary{background:#263142}
+#status{font-size:12px;color:#8995a5;margin-top:12px;text-align:center}
 </style>
 </head>
 
 <body>
-<header>
- <div class="logo">L!N <span>PLAYER</span></div>
-</header>
+<div class="container">
 
-<main>
+ <div class="logo">L!N <span>PLAYER</span></div>
+
  <div class="player">
-  <video id="video" controls playsinline webkit-playsinline></video>
-  <iframe id="frame"
-   allow="autoplay; fullscreen; picture-in-picture"
-   allowfullscreen
-   referrerpolicy="no-referrer"
-   sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-pointer-lock">
-  </iframe>
+  <video id="video" controls playsinline></video>
 
   <div id="loading">
    <div class="spinner"></div>
-   <div id="message">Esperando enlace...</div>
+   <div id="message">Esperando ID del vídeo...</div>
   </div>
 
   <div id="error">
    <strong id="errorTitle">NO SE PUDO CARGAR</strong>
-   <p id="errorText">Comprueba el enlace e inténtalo nuevamente.</p>
-   <button onclick="retry()">REINTENTAR</button>
-   <button class="secondary" onclick="showForm()">CAMBIAR ENLACE</button>
+   <div id="errorText" style="font-size:13px;color:#aaa"></div>
+   <button onclick="playVideo()">REINTENTAR</button>
   </div>
  </div>
 
- <div class="controls" id="form">
-  <div class="grid">
-   <div>
-    <label>ENLACE DEL VÍDEO O REPRODUCTOR</label>
-    <input id="url" type="url" placeholder="Pega aquí tu enlace...">
-   </div>
-   <div>
-    <label>TIPO DE ENLACE</label>
-    <select id="type">
-     <option value="auto">Automático</option>
-     <option value="hls">HLS / M3U8</option>
-     <option value="iframe">IFRAME / EMBED</option>
-    </select>
-   </div>
-  </div>
-
-  <div class="actions">
-   <button onclick="startPlayer()">REPRODUCIR</button>
-   <button class="secondary" onclick="retry()">REINTENTAR</button>
-  </div>
-
-  <div class="hint">
-   Compatible con enlaces HLS (.m3u8), reproductores IFRAME
-   y enlaces de servidor que entreguen una dirección HLS válida.
-  </div>
+ <div class="panel">
+  <label>INTRODUCE EL ID DE TU VÍDEO</label>
+  <input id="videoID" placeholder="Pega aquí el ID..." autocomplete="off">
+  <button onclick="playVideo()">REPRODUCIR VÍDEO</button>
+  <button class="secondary" onclick="retryVideo()">REINTENTAR CARGA</button>
+  <div id="status">Listo para reproducir.</div>
  </div>
 
- <div class="status" id="status">Estado: esperando enlace.</div>
-</main>
+</div>
 
 <script>
-const $ = id => document.getElementById(id);
+const WORKER_BASE =
+"https://lin-url-generator.lincarter208.workers.dev/v1/video/";
 
-let hls = null;
-let currentUrl = "";
-let currentType = "auto";
-let retryCount = 0;
-let loadingTimer = null;
-let operation = 0;
+let hls=null;
+let currentID="";
+let retryCount=0;
+let attempt=0;
 
-const MAX_RETRIES = 3;
+const video=document.getElementById("video");
+const loading=document.getElementById("loading");
+const message=document.getElementById("message");
+const errorBox=document.getElementById("error");
+const statusBox=document.getElementById("status");
 
 function status(text){
- $("status").textContent = "Estado: " + text;
+ statusBox.textContent=text;
 }
 
-function showLoading(text){
- $("loading").style.display = "flex";
- $("message").textContent = text;
- $("error").style.display = "none";
+function clean(){
+ attempt++;
+ if(hls){
+  hls.destroy();
+  hls=null;
+ }
+ video.pause();
+ video.removeAttribute("src");
+ video.load();
+ video.style.display="none";
+ errorBox.style.display="none";
+ loading.style.display="flex";
 }
 
-function hideLoading(){
- $("loading").style.display = "none";
-}
-
-function showError(title, text){
- hideLoading();
- $("error").style.display = "flex";
- $("errorTitle").textContent = title;
- $("errorText").textContent = text;
+function fail(title,detail){
+ loading.style.display="none";
+ errorBox.style.display="flex";
+ document.getElementById("errorTitle").textContent=title;
+ document.getElementById("errorText").textContent=detail;
  status(title);
 }
 
-function showForm(){
- $("form").scrollIntoView({behavior:"smooth"});
-}
+function playVideo(){
+ const id=document.getElementById("videoID").value.trim();
 
-function cleanup(){
- clearTimeout(loadingTimer);
-
- if(hls){
-  hls.destroy();
-  hls = null;
- }
-
- $("video").pause();
- $("video").removeAttribute("src");
- $("video").load();
-
- $("frame").removeAttribute("src");
- $("video").style.display = "none";
- $("frame").style.display = "none";
-}
-
-function validURL(value){
- try{
-  const u = new URL(value);
-  return u.protocol === "https:" || u.protocol === "http:";
- }catch(e){
-  return false;
- }
-}
-
-function isWorkerURL(value){
- try{
-  const u = new URL(value);
-  return u.hostname === "lin-url-generator.lincarter208.workers.dev"
-   && u.pathname.includes("/v1/video/");
- }catch(e){
-  return false;
- }
-}
-
-function detectType(url, selected){
- if(selected !== "auto") return selected;
-
- if(isWorkerURL(url)) return "hls";
-
- const clean = url.split("?")[0].toLowerCase();
-
- if(clean.endsWith(".m3u8")) return "hls";
-
- return "iframe";
-}
-
-/*
- Intenta entender qué devuelve el Worker.
- Si entrega JSON con otra URL, intenta extraerla.
- Si no se puede consultar por CORS, se prueba el enlace
- original directamente como HLS.
-*/
-async function resolveWorker(url, token){
- if(!isWorkerURL(url)) return {url, type:"hls"};
-
- try{
-  const controller = new AbortController();
-  const timeout = setTimeout(()=>controller.abort(),12000);
-
-  const response = await fetch(url,{
-   method:"GET",
-   cache:"no-store",
-   signal:controller.signal
-  });
-
-  clearTimeout(timeout);
-
-  if(!response.ok){
-   throw new Error("El servidor respondió HTTP " + response.status);
-  }
-
-  const finalUrl = response.url || url;
-  const contentType = (response.headers.get("content-type") || "").toLowerCase();
-  const body = await response.text();
-
-  if(token !== operation) throw new Error("Carga cancelada");
-
-  if(body.trim().startsWith("#EXTM3U") ||
-     contentType.includes("mpegurl")){
-   return {url:finalUrl,type:"hls"};
-  }
-
-  let data = null;
-
-  try{
-   data = JSON.parse(body);
-  }catch(e){}
-
-  if(data){
-   const found = findVideoURL(data);
-
-   if(found && validURL(found)){
-    return {
-     url:found,
-     type:detectType(found,"auto")
-    };
-   }
-
-   throw new Error("El Worker respondió JSON, pero no contiene una URL de vídeo reconocible.");
-  }
-
-  if(contentType.includes("text/html") ||
-     body.trim().toLowerCase().startsWith("<!doctype html") ||
-     body.trim().toLowerCase().startsWith("<html")){
-   return {url:finalUrl,type:"iframe"};
-  }
-
-  if(body.trim().startsWith("http")){
-   const found = body.trim().split(/\s+/)[0];
-
-   if(validURL(found)){
-    return {url:found,type:detectType(found,"auto")};
-   }
-  }
-
-  return {url:finalUrl,type:"hls"};
-
- }catch(error){
-  if(token !== operation) throw error;
-
-  // Si el servidor bloquea fetch por CORS, probamos HLS directamente.
-  if(error.name === "AbortError"){
-   throw new Error("El servidor tardó demasiado en responder.");
-  }
-
-  if(error.message.includes("JSON") ||
-     error.message.includes("HTTP")){
-   throw error;
-  }
-
-  return {url,type:"hls"};
- }
-}
-
-function findVideoURL(data){
- if(typeof data === "string"){
-  return validURL(data) ? data : null;
- }
-
- if(Array.isArray(data)){
-  for(const item of data){
-   const result = findVideoURL(item);
-   if(result) return result;
-  }
-  return null;
- }
-
- if(data && typeof data === "object"){
-  const keys = [
-   "url","src","stream","playlist","m3u8",
-   "video","link","file","source"
-  ];
-
-  for(const key of keys){
-   if(data[key]){
-    const result = findVideoURL(data[key]);
-    if(result) return result;
-   }
-  }
-
-  for(const key of ["data","result","response"]){
-   if(data[key]){
-    const result = findVideoURL(data[key]);
-    if(result) return result;
-   }
-  }
- }
-
- return null;
-}
-
-async function startPlayer(){
- const url = $("url").value.trim();
- const selected = $("type").value;
-
- if(!url){
-  showError("FALTA EL ENLACE","Pega primero el enlace que quieres reproducir.");
+ if(!/^[a-zA-Z0-9_-]{10,100}$/.test(id)){
+  fail("ID NO VÁLIDO","Comprueba el ID que has introducido.");
   return;
  }
 
- if(!validURL(url)){
-  showError("ENLACE NO VÁLIDO","El enlace debe comenzar con http:// o https://.");
-  return;
- }
-
- currentUrl = url;
- currentType = selected;
- retryCount = 0;
-
- await loadPlayer();
+ currentID=id;
+ retryCount=0;
+ loadVideo();
 }
 
-async function retry(){
- if(!currentUrl){
-  startPlayer();
-  return;
+function retryVideo(){
+ if(currentID){
+  retryCount=0;
+  loadVideo();
+ }else{
+  playVideo();
  }
-
- retryCount = 0;
- await loadPlayer();
 }
 
-async function loadPlayer(){
- const token = ++operation;
+function loadVideo(){
+ clean();
+ const thisAttempt=attempt;
+ const url=WORKER_BASE+encodeURIComponent(currentID);
 
- cleanup();
- showLoading("Conectando con el servidor...");
- status("conectando");
+ video.style.display="block";
+ message.textContent="Conectando con el servidor...";
+ status("Conectando...");
 
- $("url").value = currentUrl;
- $("type").value = currentType;
-
- loadingTimer = setTimeout(()=>{
-  if(token === operation){
-   showError(
-    "EL SERVIDOR TARDA DEMASIADO",
-    "La carga no terminó. Puedes volver a intentarlo."
-   );
+ const timeout=setTimeout(()=>{
+  if(thisAttempt===attempt){
+   fail("TIEMPO AGOTADO","El servidor no respondió. Intenta cargar otra vez.");
   }
  },35000);
 
- try{
-  let type = detectType(currentUrl,currentType);
-  let source = currentUrl;
-
-  if(type === "hls" && isWorkerURL(currentUrl)){
-   showLoading("Comprobando respuesta del servidor...");
-   const result = await resolveWorker(currentUrl,token);
-   if(token !== operation) return;
-
-   source = result.url;
-   type = result.type;
-  }
-
-  if(token !== operation) return;
-
-  if(type === "iframe"){
-   loadIframe(source,token);
-  }else{
-   loadHLS(source,token);
-  }
-
- }catch(error){
-  if(token !== operation) return;
-
-  clearTimeout(loadingTimer);
-  showError(
-   "ERROR DEL SERVIDOR",
-   error.message || "No fue posible resolver el enlace."
-  );
- }
-}
-
-function loadIframe(url,token){
- showLoading("Abriendo reproductor externo...");
- $("frame").style.display = "block";
-
- $("frame").onload = ()=>{
-  if(token !== operation) return;
-  clearTimeout(loadingTimer);
-  hideLoading();
-  status("reproductor externo abierto. Comprueba si inició el vídeo.");
+ video.onplaying=()=>{
+  if(thisAttempt!==attempt)return;
+  clearTimeout(timeout);
+  loading.style.display="none";
+  status("Vídeo reproduciéndose.");
  };
 
- $("frame").onerror = ()=>{
-  if(token !== operation) return;
-  clearTimeout(loadingTimer);
-  showError("ERROR DEL REPRODUCTOR","El navegador no pudo abrir este enlace.");
- };
-
- $("frame").src = url;
-}
-
-function loadHLS(url,token){
- const video = $("video");
-
- video.style.display = "block";
- showLoading("Cargando señal HLS...");
-
- video.onplaying = ()=>{
-  if(token !== operation) return;
-  clearTimeout(loadingTimer);
-  hideLoading();
-  status("reproduciendo");
- };
-
- video.onerror = ()=>{
-  if(token !== operation) return;
-
-  clearTimeout(loadingTimer);
-  showError(
-   "NO SE PUEDE REPRODUCIR",
-   "El enlace no entregó un vídeo compatible. Comprueba que sea un HLS válido."
-  );
+ video.onerror=()=>{
+  if(thisAttempt!==attempt)return;
+  clearTimeout(timeout);
+  fail("ERROR DE VÍDEO","El servidor no entregó un vídeo HLS compatible.");
  };
 
  if(video.canPlayType("application/vnd.apple.mpegurl")){
-  video.src = url;
+  video.src=url;
   video.load();
   video.play().catch(()=>{});
   return;
  }
 
- if(!window.Hls || !Hls.isSupported()){
-  showError(
-   "HLS NO COMPATIBLE",
-   "Este navegador no permite reproducir HLS con este reproductor."
-  );
+ if(!Hls.isSupported()){
+  clearTimeout(timeout);
+  fail("NAVEGADOR NO COMPATIBLE","No se puede reproducir HLS en este navegador.");
   return;
  }
 
- hls = new Hls({
+ hls=new Hls({
   enableWorker:true,
   lowLatencyMode:false,
   backBufferLength:30,
-  maxBufferLength:30,
   manifestLoadingTimeOut:20000,
   manifestLoadingMaxRetry:2,
   levelLoadingTimeOut:20000,
@@ -511,70 +205,46 @@ function loadHLS(url,token){
  });
 
  hls.on(Hls.Events.MEDIA_ATTACHED,()=>{
-  if(token !== operation) return;
-  hls.loadSource(url);
+  if(thisAttempt===attempt)hls.loadSource(url);
  });
 
  hls.on(Hls.Events.MANIFEST_PARSED,()=>{
-  if(token !== operation) return;
-
-  clearTimeout(loadingTimer);
-  hideLoading();
-  status("señal cargada. Iniciando vídeo...");
-
-  video.play().catch(()=>{
-   status("señal cargada. Pulsa reproducir.");
-  });
+  if(thisAttempt!==attempt)return;
+  clearTimeout(timeout);
+  loading.style.display="none";
+  status("Señal HLS cargada.");
+  video.play().catch(()=>status("Pulsa reproducir."));
  });
 
  hls.on(Hls.Events.ERROR,(event,data)=>{
-  if(token !== operation || !data.fatal) return;
+  if(thisAttempt!==attempt || !data.fatal)return;
 
-  if(data.type === Hls.ErrorTypes.NETWORK_ERROR &&
-     retryCount < MAX_RETRIES){
+  if(data.type===Hls.ErrorTypes.NETWORK_ERROR &&
+     retryCount<3){
    retryCount++;
-   showLoading("Conexión interrumpida. Reintentando " +
-    retryCount + " de " + MAX_RETRIES + "...");
-
+   message.textContent="Reintentando conexión "+retryCount+"/3...";
    setTimeout(()=>{
-    if(token === operation && hls) hls.startLoad();
-   },1200 * retryCount);
-
+    if(thisAttempt===attempt && hls)hls.startLoad();
+   },1200*retryCount);
    return;
   }
 
-  if(data.type === Hls.ErrorTypes.MEDIA_ERROR){
-   hls.recoverMediaError();
-   return;
-  }
-
-  clearTimeout(loadingTimer);
-  showError(
-   "ERROR DE REPRODUCCIÓN",
-   "El servidor no entregó una señal HLS válida o rechazó la conexión."
-  );
+  clearTimeout(timeout);
+  fail("NO SE PUDO REPRODUCIR",
+   "Comprueba que el Worker entregue una lista M3U8 válida y permita solicitudes desde este reproductor.");
  });
 
  hls.attachMedia(video);
 }
 
-// Recibir enlaces desde la dirección del reproductor.
-(function(){
- const params = new URLSearchParams(location.search);
- const src = params.get("src") || params.get("url");
- const type = params.get("type") || params.get("mode") || "auto";
+// Recibir el ID desde ?src=ID
+const params=new URLSearchParams(location.search);
+const receivedID=params.get("src") || params.get("id");
 
- if(src){
-  $("url").value = src;
-  $("type").value = ["auto","hls","iframe"].includes(type)
-   ? type : "auto";
-
-  currentUrl = src;
-  currentType = $("type").value;
-
-  loadPlayer();
- }
-})();
+if(receivedID){
+ document.getElementById("videoID").value=receivedID;
+ playVideo();
+}
 </script>
 </body>
 </html>
