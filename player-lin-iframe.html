@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="es">
 <head>
@@ -39,7 +40,7 @@ button{
  border:0;outline:0;color:white;background:transparent;cursor:pointer;
  display:flex;justify-content:center;align-items:center;touch-action:manipulation
 }
-button:active{transform:scale(.91)}
+button:active{transform:scale(.94)}
 button svg{width:23px;height:23px;fill:currentColor}
 .center-controls{
  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
@@ -77,9 +78,18 @@ button svg{width:23px;height:23px;fill:currentColor}
 #message{
  position:absolute;inset:0;display:flex;align-items:center;
  justify-content:center;padding:25px;text-align:center;
- background:rgba(0,0,0,.82);z-index:9;font-size:14px;line-height:1.6
+ background:rgba(0,0,0,.88);z-index:9;font-size:14px;line-height:1.6
 }
 #message[hidden]{display:none!important}
+.message-box{max-width:340px}
+.message-title{font-size:17px;font-weight:bold;margin-bottom:9px}
+.message-text{color:#ddd;margin-bottom:18px}
+#retryButton{
+ margin:0 auto;background:#ed2638;color:#fff;
+ border-radius:7px;padding:12px 24px;font-weight:bold;
+ font-size:13px;min-width:145px
+}
+#retryButton:active{transform:scale(.96)}
 
 .bottom-controls{width:100%}
 #progress{
@@ -154,7 +164,13 @@ button svg{width:23px;height:23px;fill:currentColor}
   allowfullscreen>
  </iframe>
 
- <div id="message" hidden></div>
+ <div id="message" hidden>
+  <div class="message-box">
+   <div class="message-title">No se pudo cargar</div>
+   <div class="message-text" id="messageText"></div>
+   <button type="button" id="retryButton">↻ REINTENTAR</button>
+  </div>
+ </div>
 
  <div class="controls">
   <div class="center-controls">
@@ -213,6 +229,8 @@ const frame=document.getElementById("externalFrame");
 const loading=document.getElementById("loading");
 const loadingText=document.getElementById("loadingText");
 const message=document.getElementById("message");
+const messageText=document.getElementById("messageText");
+const retryButton=document.getElementById("retryButton");
 const bar=document.getElementById("bar");
 const buffered=document.getElementById("buffered");
 const progress=document.getElementById("progress");
@@ -223,8 +241,18 @@ const speedButton=document.getElementById("speedButton");
 const volume=document.getElementById("volume");
 
 const speeds=[1,1.25,1.5,1.75,2];
+const MAX_RETRIES=3;
+const LOAD_TIMEOUT=25000;
+
 let speedIndex=0,hideTimer=null,seeking=false,hls=null;
 let currentMode="hls";
+let currentURL="";
+let currentType="";
+let retryCount=0;
+let loadTimer=null;
+let retryTimer=null;
+let loadToken=0;
+let iframeTimer=null;
 
 function format(seconds){
  if(!Number.isFinite(seconds))return "0:00";
@@ -235,14 +263,30 @@ function format(seconds){
  m+":"+String(s).padStart(2,"0");
 }
 
+function clearTimers(){
+ clearTimeout(loadTimer);
+ clearTimeout(retryTimer);
+ clearTimeout(iframeTimer);
+ loadTimer=null;
+ retryTimer=null;
+ iframeTimer=null;
+}
+
 function showLoading(text="Cargando transmisión..."){
+ message.hidden=true;
  loadingText.textContent=text;
  loading.hidden=false;
 }
+
 function hideLoading(){loading.hidden=true}
+
 function showMessage(text){
- hideLoading();message.textContent=text;message.hidden=false;
+ clearTimeout(loadTimer);
+ hideLoading();
+ messageText.textContent=text;
+ message.hidden=false;
 }
+
 function hideMessage(){message.hidden=true}
 
 function updateIcons(){
@@ -290,13 +334,18 @@ volume.addEventListener("input",()=>{
 });
 
 function destroyHLS(){
- if(hls){hls.destroy();hls=null}
+ if(hls){
+  hls.destroy();
+  hls=null;
+ }
  video.pause();
  video.removeAttribute("src");
  video.load();
 }
 
 function resetPlayer(){
+ clearTimers();
+ loadToken++;
  destroyHLS();
  frame.onload=null;
  frame.src="about:blank";
@@ -309,33 +358,108 @@ function resetPlayer(){
  hideLoading();
 }
 
+function isWorkerURL(url){
+ try{
+  const u=new URL(url);
+  return u.hostname==="lin-url-generator.lincarter208.workers.dev" &&
+         u.pathname.startsWith("/v1/video/");
+ }catch(e){
+  return false;
+ }
+}
+
 function getType(url,type){
  const forced=(type||"").toLowerCase().trim();
+
  if(["iframe","embed","web"].includes(forced))return "iframe";
  if(["hls","m3u8"].includes(forced))return "hls";
 
+ // Las URL del Worker L!N se procesan como fuente de transmisión.
+ if(isWorkerURL(url))return "hls";
+
  try{
-  if(new URL(url).pathname.toLowerCase().endsWith(".m3u8"))return "hls";
+  const path=new URL(url).pathname.toLowerCase();
+  if(path.endsWith(".m3u8"))return "hls";
  }catch(e){}
- return forced==="iframe"?"iframe":"hls";
+
+ return "iframe";
+}
+
+function failPlayback(text){
+ clearTimeout(loadTimer);
+ clearTimeout(retryTimer);
+ hideLoading();
+ showMessage(text);
+}
+
+function startTimeout(token){
+ clearTimeout(loadTimer);
+ loadTimer=setTimeout(()=>{
+  if(token!==loadToken)return;
+  if(!loading.hidden){
+   failPlayback("El servidor está tardando demasiado en responder. Puedes intentarlo otra vez.");
+  }
+ },LOAD_TIMEOUT);
 }
 
 function loadIframe(url){
  resetPlayer();
  currentMode="iframe";
  player.classList.add("external");
+
+ const token=loadToken;
  showLoading("Abriendo reproductor externo...");
+ startTimeout(token);
+
  frame.onload=()=>{
+  if(token!==loadToken)return;
+  clearTimeout(loadTimer);
   hideLoading();
   hideMessage();
  };
+
+ frame.onerror=()=>{
+  if(token!==loadToken)return;
+  failPlayback("No se pudo abrir el reproductor externo.");
+ };
+
  frame.src=url;
+
+ iframeTimer=setTimeout(()=>{
+  if(token!==loadToken)return;
+  if(!loading.hidden)return;
+  // El navegador no permite verificar si el video interno está reproduciéndose.
+ },LOAD_TIMEOUT);
+}
+
+function retryHLSNetwork(instance,token){
+ if(token!==loadToken||instance!==hls)return;
+
+ if(retryCount<MAX_RETRIES){
+  retryCount++;
+  showLoading("Reconectando... intento "+retryCount+" de "+MAX_RETRIES);
+
+  retryTimer=setTimeout(()=>{
+   if(token!==loadToken||instance!==hls)return;
+   try{
+    instance.startLoad();
+   }catch(e){
+    failPlayback("No se pudo reconectar con el servidor.");
+   }
+  },1200*retryCount);
+ }else{
+  failPlayback("No se pudo conectar con el servidor después de varios intentos. Pulsa REINTENTAR.");
+ }
 }
 
 function loadHLS(url){
  resetPlayer();
  currentMode="hls";
- showLoading("Cargando transmisión HLS...");
+ retryCount=0;
+
+ const token=loadToken;
+ showLoading(isWorkerURL(url)?"Conectando con el servidor L!N...":"Cargando transmisión HLS...");
+ startTimeout(token);
 
  if(video.canPlayType("application/vnd.apple.mpegurl")){
   video.src=url;
@@ -347,26 +471,46 @@ function loadHLS(url){
   hls=new Hls({
    enableWorker:true,
    lowLatencyMode:false,
-   backBufferLength:60
+   backBufferLength:30,
+   maxBufferLength:20,
+   maxMaxBufferLength:40,
+   manifestLoadingTimeOut:15000,
+   manifestLoadingMaxRetry:2,
+   manifestLoadingRetryDelay:1000,
+   levelLoadingTimeOut:15000,
+   levelLoadingMaxRetry:2,
+   fragLoadingTimeOut:20000,
+   fragLoadingMaxRetry:3,
+   startLevel:-1
   });
 
-  hls.loadSource(url);
-  hls.attachMedia(video);
+  const instance=hls;
 
-  hls.on(Hls.Events.MANIFEST_PARSED,()=>{
+  instance.loadSource(url);
+  instance.attachMedia(video);
+
+  instance.on(Hls.Events.MANIFEST_PARSED,()=>{
+   if(token!==loadToken)return;
+   clearTimeout(loadTimer);
+   retryCount=0;
    hideLoading();
    video.play().catch(()=>{});
   });
 
-  hls.on(Hls.Events.ERROR,(event,data)=>{
-   if(!data.fatal)return;
+  instance.on(Hls.Events.ERROR,(event,data)=>{
+   if(token!==loadToken||instance!==hls||!data.fatal)return;
+
    if(data.type===Hls.ErrorTypes.NETWORK_ERROR){
-    showLoading("Reconectando con el servidor...");
-    hls.startLoad();
+    retryHLSNetwork(instance,token);
    }else if(data.type===Hls.ErrorTypes.MEDIA_ERROR){
-    hls.recoverMediaError();
+    showLoading("Recuperando transmisión...");
+    try{
+     instance.recoverMediaError();
+    }catch(e){
+     failPlayback("No se pudo recuperar el video.");
+    }
    }else{
-    failPlayback("No se pudo reproducir la transmisión HLS.");
+    failPlayback("El servidor respondió, pero la transmisión no es compatible o está dañada.");
    }
   });
  }else{
@@ -374,15 +518,10 @@ function loadHLS(url){
  }
 }
 
-function failPlayback(text){
- hideLoading();
- showMessage(text);
-}
-
 function loadVideo(){
  const params=new URLSearchParams(location.search);
- let videoUrl=params.get("src")||params.get("url");
- let type=params.get("type")||params.get("mode")||"";
+ const videoUrl=params.get("src")||params.get("url");
+ const type=params.get("type")||params.get("mode")||"";
 
  if(!videoUrl){
   showMessage("No se recibió ningún enlace.");
@@ -392,53 +531,98 @@ function loadVideo(){
  try{
   const url=new URL(videoUrl);
   if(!["http:","https:"].includes(url.protocol))throw new Error();
-  videoUrl=url.href;
+  currentURL=url.href;
  }catch(e){
   showMessage("El enlace no es válido.");
   return;
  }
 
- const format=getType(videoUrl,type);
+ currentType=getType(currentURL,type);
 
- if(format==="iframe"){
-  loadIframe(videoUrl);
+ if(currentType==="iframe"){
+  loadIframe(currentURL);
  }else{
-  loadHLS(videoUrl);
+  loadHLS(currentURL);
  }
 }
 
+function retryPlayback(){
+ if(!currentURL){
+  loadVideo();
+  return;
+ }
+
+ retryCount=0;
+
+ if(currentType==="iframe"){
+  loadIframe(currentURL);
+ }else{
+  loadHLS(currentURL);
+ }
+}
+
+retryButton.addEventListener("click",retryPlayback);
+
 video.addEventListener("loadstart",()=>{
- if(currentMode==="hls")showLoading("Conectando con el servidor...");
+ if(currentMode==="hls")showLoading(
+  isWorkerURL(currentURL)?"Conectando con el servidor L!N...":"Conectando con el servidor..."
+ );
 });
+
 video.addEventListener("loadedmetadata",()=>{
  time.textContent="0:00 / "+format(video.duration);
  updateBuffered();
 });
-video.addEventListener("loadeddata",hideLoading);
+
+video.addEventListener("loadeddata",()=>{
+ hideLoading();
+ clearTimeout(loadTimer);
+});
+
 video.addEventListener("canplay",()=>{
- hideLoading();hideMessage();
+ hideLoading();
+ clearTimeout(loadTimer);
+ hideMessage();
 });
+
 video.addEventListener("playing",()=>{
- hideLoading();hideMessage();updateIcons();showControls();
+ hideLoading();
+ clearTimeout(loadTimer);
+ hideMessage();
+ retryCount=0;
+ updateIcons();
+ showControls();
 });
+
 video.addEventListener("play",updateIcons);
+
 video.addEventListener("pause",()=>{
- updateIcons();showControls();
+ updateIcons();
+ showControls();
 });
+
 video.addEventListener("waiting",()=>{
  if(!video.paused)showLoading("Cargando siguiente parte...");
 });
+
+video.addEventListener("stalled",()=>{
+ if(!video.paused)showLoading("Esperando respuesta del servidor...");
+});
+
 video.addEventListener("ended",()=>{
- updateIcons();showControls();
+ updateIcons();
+ showControls();
 });
 
 video.addEventListener("error",()=>{
  if(currentMode!=="hls")return;
+
  let text="No se pudo cargar la transmisión.";
  if(video.error&&video.error.code===2)text="Error de conexión con el servidor.";
  if(video.error&&video.error.code===3)text="Error al decodificar la transmisión.";
  if(video.error&&video.error.code===4)text="Formato de transmisión no compatible.";
- failPlayback(text);
+
+ failPlayback(text+" Pulsa REINTENTAR para volver a conectar.");
 });
 
 function updateProgress(){
@@ -450,6 +634,7 @@ function updateProgress(){
  if(!seeking)bar.style.width=percent+"%";
  time.textContent=format(video.currentTime)+" / "+format(video.duration);
 }
+
 video.addEventListener("timeupdate",updateProgress);
 
 function updateBuffered(){
@@ -461,6 +646,7 @@ function updateBuffered(){
   buffered.style.width=Math.min(100,(end/video.duration)*100)+"%";
  }catch(e){}
 }
+
 video.addEventListener("progress",updateBuffered);
 
 function seekFromPointer(event){
@@ -479,14 +665,19 @@ progress.addEventListener("pointerdown",event=>{
  seekFromPointer(event);
  showControls();
 });
+
 progress.addEventListener("pointermove",event=>{
  if(seeking)seekFromPointer(event);
 });
+
 progress.addEventListener("pointerup",()=>{
- seeking=false;updateProgress();
+ seeking=false;
+ updateProgress();
 });
+
 progress.addEventListener("pointercancel",()=>{
- seeking=false;updateProgress();
+ seeking=false;
+ updateProgress();
 });
 
 async function activatePiP(){
@@ -495,11 +686,9 @@ async function activatePiP(){
    await video.requestPictureInPicture();
   }else{
    showMessage("Imagen flotante no disponible para este formato.");
-   setTimeout(hideMessage,2500);
   }
  }catch(e){
   showMessage("No se pudo activar la imagen flotante.");
-  setTimeout(hideMessage,2500);
  }
 }
 
@@ -515,7 +704,6 @@ async function fullscreen(){
   }
  }catch(e){
   showMessage("No se pudo activar la pantalla completa.");
-  setTimeout(hideMessage,2500);
  }
 }
 
@@ -528,9 +716,11 @@ document.getElementById("pipButton").addEventListener("click",activatePiP);
 document.getElementById("fullscreenButton").addEventListener("click",fullscreen);
 
 player.addEventListener("pointermove",showControls);
+
 player.addEventListener("pointerdown",event=>{
  if(event.target===video)showControls();
 });
+
 player.addEventListener("click",event=>{
  if(event.target===video)togglePlay();
 });
@@ -553,6 +743,7 @@ document.addEventListener("keydown",event=>{
 
 video.preload="auto";
 video.volume=1;
+
 loadVideo();
 updateIcons();
 showControls();
