@@ -889,23 +889,52 @@ progress.addEventListener("pointercancel",() => {
   
 /* PIP */  
   
-async function activatePiP() {  
- try {  
-  if (  
-   currentMode === "video" &&  
-   document.pictureInPictureEnabled &&  
-   typeof video.requestPictureInPicture === "function"  
-  ) {  
-   await video.requestPictureInPicture();  
-  } else {  
-   showMessage("Imagen flotante no disponible para este formato.");  
-   setTimeout(hideMessage,2500);  
-  }  
- } catch(e) {  
-  showMessage("No se pudo activar la imagen flotante.");  
-  setTimeout(hideMessage,2500);  
- }  
-}  
+async function activatePiP() {
+
+    if (currentMode !== "video") {
+        showMessage("Imagen flotante no disponible para reproductores externos.");
+        setTimeout(hideMessage, 2500);
+        return;
+    }
+
+    // 1. Intentar Picture-in-Picture del navegador
+    if (
+        document.pictureInPictureEnabled &&
+        typeof video.requestPictureInPicture === "function"
+    ) {
+        try {
+            await video.requestPictureInPicture();
+            return;
+        } catch (e) {
+            // Si falla, probar el sistema nativo de Android
+        }
+    }
+
+    // 2. Intentar Picture-in-Picture nativo de Android
+    try {
+
+        if (
+            window.Android &&
+            typeof Android.supportsPiP === "function" &&
+            Android.supportsPiP() &&
+            typeof Android.enterPiP === "function"
+        ) {
+            Android.enterPiP();
+            return;
+        }
+
+    } catch (e) {}
+
+    // 3. Si ninguna opción funciona
+    showMessage("La imagen flotante no está disponible en este dispositivo.");
+    setTimeout(hideMessage, 2500);
+}
+
+// Aviso si Android no consigue activar PiP
+window.onNativePiPError = function() {
+    showMessage("No se pudo activar la imagen flotante.");
+    setTimeout(hideMessage, 2500);
+};
   
 /* PANTALLA COMPLETA */  
   
